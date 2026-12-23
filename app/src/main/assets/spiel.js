@@ -1,6 +1,6 @@
 /* Oberfläche der Steinreise */
 'use strict';
-const VERSION = '0.1.0', SPEICHER = 'steinreise.stand', { ARTEN, ETAPPEN } = R, GESAMT = R.STATIONEN * ETAPPEN, Z = Bilder.Z;
+const VERSION = '0.1.1', SPEICHER = 'steinreise.stand', { ARTEN, ETAPPEN } = R, GESAMT = R.STATIONEN * ETAPPEN, Z = Bilder.Z;
 const e = i => document.getElementById(i), seite = e('seite'), fenster = e('fenster');
 const MONATE = 'Januar Februar März April Mai Juni Juli August September Oktober November Dezember'.split(' '), TAGE = 'Sonntag Montag Dienstag Mittwoch Donnerstag Freitag Samstag'.split(' ');
 const tagName = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -20,7 +20,7 @@ const kopf = titel => `<header class="kopf"><button class="rund" data-tu="start"
 const SEITEN = {
   start() {
     const fertig = S.weiter >= GESAMT, nr = Math.min(S.weiter, GESAMT - 1), c = Math.floor(nr / ETAPPEN), t = tagName(heute()), art = ARTEN[plan('tag', t).art];
-    return `<section class="start">${Bilder.ort(c)}<div class="titel"><h1>Steinreise</h1></div>
+    return `<section class="start">${Bilder.ort(c)}<div class="titel"><h1>Papas Mahjong</h1></div>
       <div class="wahl">${knopf(fertig ? 'reise' : 'weiter', `<b>${fertig ? 'Die Reise ansehen' : S.weiter ? 'Weiterreisen' : 'Reise beginnen'}</b><span>${fertig ? 'Alle zwölf Steine gefunden' : `${REISE.orte[c].name}, Etappe ${nr % ETAPPEN + 1} von ${ETAPPEN}`}</span>`, 'haupt')}
       ${knopf('tag:' + t, `<b>Aufgabe des Tages</b><span>${S.tage[t] ? 'Heute geschafft' : TAGE[heute().getDay()] + ': ' + art.name}</span>${S.tage[t] ? `<i class="ok">${Z.haken}</i>` : ''}`, 'zweit')}
       <div class="reihe">${knopf('reise', 'Reisekarte')}${knopf('kalender', 'Kalender')}</div><div class="reihe">${knopf('frei', 'Freies Spiel')}${knopf('optionen', 'Einstellungen')}</div></div></section>`;
@@ -53,7 +53,7 @@ const SEITEN = {
     const schalter = (k, n, t) => `<button class="schalter" role="switch" aria-checked="${S[k]}" data-tu="schalter:${k}"><span><b>${n}</b><small>${t}</small></span><i></i></button>`;
     return kopf('Einstellungen') + `<div class="rollen"><h2>Bilder auf den Steinen</h2><div class="saetze">${Object.entries(Bilder.SAETZE).map(([k, s]) => `<button data-tu="satz:${k}" class="${S.satz === k ? 'an' : ''}" aria-pressed="${S.satz === k}"><span>${['b4', 'b20', 'b36'].map(g => `<i class="muster" style='background-image:${Bilder.stein(g, k)}'></i>`).join('')}</span><b>${s.name}</b></button>`).join('')}</div>
       ${schalter('hell', 'Freie Steine hervorheben', 'Steine, die noch nicht weg können, sind etwas dunkler.')}${schalter('ton', 'Töne', 'Leises Klacken und Klingen beim Spielen.')}
-      <p class="leise">Steinreise ${VERSION}. Keine Werbung, keine Käufe, kein Internet. Dein Spielstand bleibt auf diesem Gerät.</p></div>`;
+      <p class="leise">Papas Mahjong ${VERSION}. Keine Werbung, keine Käufe, kein Internet. Dein Spielstand bleibt auf diesem Gerät.</p></div>`;
   },
   spiel() {
     const st = spiel.st, a = ARTEN[st.art], titel = spiel.wo === 'reise' ? `${REISE.orte[ortNr()].name}, Etappe ${spiel.nr % ETAPPEN + 1}` : spiel.wo === 'tag' ? (d => `${TAGE[d.getDay()]}, ${d.getDate()}. ${MONATE[d.getMonth()]}`)(ausTag(spiel.datum)) : 'Freies Spiel';

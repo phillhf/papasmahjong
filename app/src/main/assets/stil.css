@@ -27,7 +27,7 @@ footer { padding: 10px 16px 14px; width: 100%; max-width: 680px; margin: 0 auto;
 
 .start { position: relative; height: 100%; display: flex; flex-direction: column; justify-content: space-between; }
 .start .ort { position: absolute; inset: 0; }
-.titel { position: relative; padding: 34px 20px 0; text-align: center; } .titel h1 { font: 700 54px/1.05 "Noto Serif", Georgia, serif; color: #fff; text-shadow: 0 2px 0 #0e2a3a88, 0 3px 14px #0e2a3a99; }
+.titel { position: relative; padding: 34px 20px 0; text-align: center; } .titel h1 { font: 700 min(54px, 12.5vw)/1.05 "Noto Serif", Georgia, serif; color: #fff; text-shadow: 0 2px 0 #0e2a3a88, 0 3px 14px #0e2a3a99; }
 .wahl { position: relative; padding: 16px; display: grid; gap: 10px; width: 100%; max-width: 560px; margin: 0 auto; }
 
 .ort-karte { background: var(--flaeche); border: 2px solid var(--linie); border-radius: 18px; padding: 16px; display: grid; gap: 10px; }
