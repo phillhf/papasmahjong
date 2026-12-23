@@ -91,3 +91,5 @@ button.gut { background: var(--gruen) !important; color: #fff; } button.gold { b
 @media (max-height: 640px) and (orientation: portrait) { .titel { padding-top: 14px; } .titel h1 { font-size: 42px; } }
 @media (prefers-reduced-motion: reduce) { * { animation-duration: .01s !important; transition: none !important; } .stein.tippt { outline: 6px solid #ffb300; } }
 @media (max-height: 520px) { .start { overflow-y: auto; } .wahl { grid-template-columns: 1fr 1fr; max-width: 760px; } }
+/* Beim Spielen liegen Hinweise über der Titelzeile, damit sie keinen Stein verdecken */
+@media (orientation: portrait) { .s-spiel ~ #hinweis { top: 6px; bottom: auto; min-height: 60px; display: grid; place-items: center; padding: 6px 16px; line-height: 1.25; } }
