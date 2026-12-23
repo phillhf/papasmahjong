@@ -1,6 +1,6 @@
 <resources>
-    <color name="icon_grund">#2F7690</color>
-    <color name="grund">#16323B</color>
+    <color name="icon_grund">#0F2A33</color>
+    <color name="grund">#0B151C</color>
     <style name="Spiel" parent="@android:style/Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/grund</item>
         <item name="android:statusBarColor">@color/grund</item>

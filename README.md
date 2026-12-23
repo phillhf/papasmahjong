@@ -6,7 +6,9 @@ Keine Werbung, keine Käufe, kein Internet, keine Berechtigungen, kein Zeitdruck
 | Datei (app/src/main/assets) | Inhalt |
 |---|---|
 | regeln.js | Spielregeln, Figuren, Etappen, Tagesaufgaben |
-| bilder.js | Steinbilder und Landschaften |
+| bilder.js | Bilder auf den Steinen |
+| steine/ | Steinkörper, gezeichnet mit `node werkzeuge/steine.js` |
+| orte/ | zwölf Landschaften, berechnet mit `node werkzeuge/landschaft/wahrzeichen.js <Ordner>` und `python werkzeuge/landschaft/malen.py <Ordner>` (braucht numpy, scipy, Pillow) |
 | reise.js | Texte der Reise |
 | spiel.js, stil.css | Oberfläche |
 | ton.js | Töne |

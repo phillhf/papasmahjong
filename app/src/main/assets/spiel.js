@@ -1,6 +1,6 @@
 /* Oberfläche der Steinreise */
 'use strict';
-const VERSION = '0.1.1', SPEICHER = 'steinreise.stand', { ARTEN, ETAPPEN } = R, GESAMT = R.STATIONEN * ETAPPEN, Z = Bilder.Z;
+const VERSION = '0.2.0', SPEICHER = 'steinreise.stand', { ARTEN, ETAPPEN } = R, GESAMT = R.STATIONEN * ETAPPEN, Z = Bilder.Z;
 const e = i => document.getElementById(i), seite = e('seite'), fenster = e('fenster');
 const MONATE = 'Januar Februar März April Mai Juni Juli August September Oktober November Dezember'.split(' '), TAGE = 'Sonntag Montag Dienstag Mittwoch Donnerstag Freitag Samstag'.split(' ');
 const tagName = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -30,7 +30,7 @@ const SEITEN = {
     return kopf('Reisekarte') + `<div class="rollen">` + REISE.orte.map((o, c) => {
       const da = Math.max(0, Math.min(ETAPPEN, S.weiter - c * ETAPPEN)), offen = c <= jetzt, voll = da === ETAPPEN;
       if (!offen) return `<article class="ort-karte zu"><h2>${c + 1}. ${o.name}</h2><p>Noch ${(c - jetzt) * ETAPPEN - S.weiter % ETAPPEN} Etappen bis hierher</p></article>`;
-      return `<article class="ort-karte${c === jetzt ? ' jetzt' : ''}"><div class="bild">${Bilder.ort(c, 1)}</div><h2>${c + 1}. ${o.name}</h2>${voll ? `<p>Gefunden: ${o.stein}</p>${knopf('karte:' + c, 'Postkarte lesen')}` : `<p>${da} von ${ETAPPEN} Etappen geschafft</p>`}
+      return `<article class="ort-karte${c === jetzt ? ' jetzt' : ''}"><div class="bild">${Bilder.ort(c)}</div><h2>${c + 1}. ${o.name}</h2>${voll ? `<p>Gefunden: ${o.stein}</p>${knopf('karte:' + c, 'Postkarte lesen')}` : `<p>${da} von ${ETAPPEN} Etappen geschafft</p>`}
         <div class="etappen">${Array.from({ length: ETAPPEN }, (_, i) => { const n = c * ETAPPEN + i, g = n < S.weiter; return `<button data-tu="etappe:${n}" class="${g ? S.gold[n] ? 'gold' : 'gut' : n === S.weiter ? 'dran' : ''}" ${n > S.weiter ? 'disabled' : ''} aria-label="Etappe ${i + 1}">${i + 1}</button>`; }).join('')}</div></article>`;
     }).join('') + `<p class="leise">Goldene Etappen hast du ohne Tipp und ohne Mischen geschafft.</p></div>`;
   },
@@ -51,7 +51,7 @@ const SEITEN = {
   },
   optionen() {
     const schalter = (k, n, t) => `<button class="schalter" role="switch" aria-checked="${S[k]}" data-tu="schalter:${k}"><span><b>${n}</b><small>${t}</small></span><i></i></button>`;
-    return kopf('Einstellungen') + `<div class="rollen"><h2>Bilder auf den Steinen</h2><div class="saetze">${Object.entries(Bilder.SAETZE).map(([k, s]) => `<button data-tu="satz:${k}" class="${S.satz === k ? 'an' : ''}" aria-pressed="${S.satz === k}"><span>${['b4', 'b20', 'b36'].map(g => `<i class="muster" style='background-image:${Bilder.stein(g, k)}'></i>`).join('')}</span><b>${s.name}</b></button>`).join('')}</div>
+    return kopf('Einstellungen') + `<div class="rollen"><h2>Bilder auf den Steinen</h2><div class="saetze">${Object.entries(Bilder.SAETZE).map(([k, s]) => `<button data-tu="satz:${k}" class="${S.satz === k ? 'an' : ''}" aria-pressed="${S.satz === k}"><span>${['b4', 'b20', 'b36'].map(g => `<i class="muster" style='--b:${Bilder.stein(g, k)}'></i>`).join('')}</span><b>${s.name}</b></button>`).join('')}</div>
       ${schalter('hell', 'Freie Steine hervorheben', 'Steine, die noch nicht weg können, sind etwas dunkler.')}${schalter('ton', 'Töne', 'Leises Klacken und Klingen beim Spielen.')}
       <p class="leise">Papas Mahjong ${VERSION}. Keine Werbung, keine Käufe, kein Internet. Dein Spielstand bleibt auf diesem Gerät.</p></div>`;
   },
@@ -91,7 +91,7 @@ function bauBrett() {
 }
 function passeEin() {
   const st = spiel && spiel.st, f = e('feld'); if (!st || !f) return;
-  const X = Math.max(...st.s.map(t => t.x)) + 2, Y = Math.max(...st.s.map(t => t.y)) + 2, H = Math.max(...st.s.map(t => t.z)) + 1, T = .085, V = 1.3;
+  const X = Math.max(...st.s.map(t => t.x)) + 2, Y = Math.max(...st.s.map(t => t.y)) + 2, H = Math.max(...st.s.map(t => t.z)) + 1, T = .13, V = 1.3;
   const w = Math.min((f.clientWidth - 14) / (X / 2 + T * H), (f.clientHeight - 14) / ((Y / 2) * V + T * H), 96), tief = w * T, b = e('brett');
   b.style.cssText = `width:${w * X / 2 + tief * H}px;height:${w * V * Y / 2 + tief * H}px;--w:${w}px;--h:${w * V}px;--t:${tief}px`;
   st.s.forEach((t, i) => { el[i].style.left = t.x / 2 * w + tief * (H - 1 - t.z) + 'px'; el[i].style.top = t.y / 2 * w * V + tief * (H - 1 - t.z) + 'px'; });
@@ -106,7 +106,7 @@ function male() {
     d.firstChild.style.backgroundImage = rueck ? '' : Bilder.stein(t.g, S.satz); d.firstChild.innerHTML = nebel ? `<b>${t.nebel - st.zuege.length}</b>` : zuckt ? Z.schloss : '';
   });
   const s = st.s.filter(t => !t.weg && t.g[0] === 'S').length / 2, k = R.zuZweit(st.art);
-  e('stand').textContent = st.art === 'souvenir' ? `Noch ${s} ${s === 1 ? 'Andenken-Paar' : 'Andenken-Paare'} zu finden` : k === 3 ? `Drillinge: noch ${rest / 3}` : st.art === 'zehn' ? `Summe zehn: noch ${rest / 2} Paare` : `${st.art === 'klassik' ? '' : ARTEN[st.art].name + ': '}${st.art === 'klassik' ? 'Noch' : 'noch'} ${rest / 2} ${rest === 2 ? 'Paar' : 'Paare'}`;
+  e('stand').textContent = st.art === 'souvenir' ? `Noch ${s} ${s === 1 ? 'Andenken-Paar' : 'Andenken-Paare'}` : k === 3 ? `Drillinge: noch ${rest / 3}` : st.art === 'zehn' ? `Summe zehn: noch ${rest / 2} Paare` : `${st.art === 'klassik' ? '' : ARTEN[st.art].name + ': '}${st.art === 'klassik' ? 'Noch ' : ''}${rest / 2} ${rest === 2 ? 'Paar' : 'Paare'}`;
   seite.querySelector('[data-tu=undo]').disabled = !st.zuege.length;
 }
 function leuchte(l, ms = 4000) { document.querySelectorAll('.tippt').forEach(x => x.classList.remove('tippt')); l.forEach(i => el[i].classList.add('tippt')); clearTimeout(uhrLeucht); uhrLeucht = setTimeout(() => l.forEach(i => el[i] && el[i].classList.remove('tippt')), ms); }
@@ -150,9 +150,9 @@ function sieg() {
     titel = ziel ? `${ziel === 7 ? 'Bronze' : ziel === 15 ? 'Silber' : 'Gold'} für den ${MONATE[+d.slice(5, 7) - 1]}!` : titel; t = n === 1 ? 'Dein erster Tag in diesem Monat.' : `${n} Tage in diesem Monat geschafft.`; knoepfe = knopf('kalender', 'Zum Kalender', 'haupt') + knopf('start', 'Zum Start');
   } else { t = `${ARTEN[st.art].name} ist abgeräumt.`; knoepfe = knopf('freilos', 'Noch ein Spiel', 'haupt') + knopf('start', 'Zum Start'); }
   delete S.lauf[wo]; sichern();
-  dialog(`<div class="bild">${Bilder.ort(ortNr(), 1)}</div><h2>${titel}</h2><p>${t}</p>${gold ? `<p class="goldzeile">${Z.stern} Ganz ohne Hilfe, dafür gibt es Gold.</p>` : ''}${knoepfe}`);
+  dialog(`<div class="bild">${Bilder.ort(ortNr())}</div><h2>${titel}</h2><p>${t}</p>${gold ? `<p class="goldzeile">${Z.stern} Ganz ohne Hilfe, dafür gibt es Gold.</p>` : ''}${knoepfe}`);
 }
-function postkarte(c) { const o = REISE.orte[c], letzte = c === R.STATIONEN - 1; dialog(`<div class="bild">${Bilder.ort(c, 1)}</div><p class="oben">Postkarte ${c + 1} von ${R.STATIONEN}</p><h2>${o.name}</h2>${absatz(o.karte)}<p class="goldzeile">${Z.stern} Gefunden: ${o.stein}</p>${!letzte && S.weiter === (c + 1) * ETAPPEN ? knopf('weiter', `Weiter: ${REISE.orte[c + 1].name}`, 'haupt') : ''}${knopf('reise', 'Zur Reisekarte', letzte ? 'haupt' : '')}`); }
+function postkarte(c) { const o = REISE.orte[c], letzte = c === R.STATIONEN - 1; dialog(`<div class="bild">${Bilder.ort(c)}</div><p class="oben">Postkarte ${c + 1} von ${R.STATIONEN}</p><h2>${o.name}</h2>${absatz(o.karte)}<p class="goldzeile">${Z.stern} Gefunden: ${o.stein}</p>${!letzte && S.weiter === (c + 1) * ETAPPEN ? knopf('weiter', `Weiter: ${REISE.orte[c + 1].name}`, 'haupt') : ''}${knopf('reise', 'Zur Reisekarte', letzte ? 'haupt' : '')}`); }
 
 /* ---------- Bedienung ---------- */
 const TU = {
