@@ -1,6 +1,6 @@
 # Papas Mahjong
 
-Ruhiges Mahjong-Solitaire für Android: große Steine, eine Reise mit 12 Orten und 180 Etappen, jeden Tag eine eigene Aufgabe und acht Spielarten.
+Ruhiges Mahjong-Solitaire für Android: große Steine, eine Reise mit 12 Orten und 180 Etappen, jeden Tag drei Aufgaben und zehn Spielarten. Im freien Spiel sind Figur und Schwierigkeit wählbar.
 Keine Werbung, keine Käufe, kein Internet, keine Berechtigungen, kein Zeitdruck. Jedes Brett ist lösbar, Zurück, Tipp und Mischen sind unbegrenzt.
 
 | Datei (app/src/main/assets) | Inhalt |

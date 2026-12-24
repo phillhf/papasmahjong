@@ -70,14 +70,24 @@ const ORTE = ['nordsee', 'rhein', 'alpen', 'venedig', 'griechenland', 'istanbul'
 const ort = i => `<img class="ort" src="orte/${ORTE[i]}.jpg" alt="" draggable="false">`;
 
 // Steinkörper liegen als fertige Bilder in steine/ (werkzeuge/steine.js) und werden beim Start vorgeladen, damit beim Antippen nichts stockt
-const KOERPER = ['hell', 'wahl', 'rueck', 'blau', 'gold', 'hell-d', 'rueck-d', 'blau-d', 'gold-d'];
+const KOERPER = ['hell', 'wahl', 'rueck', 'blau', 'gold', 'eis', 'rot', 'hell-d', 'rueck-d', 'blau-d', 'gold-d', 'eis-d', 'rot-d'];
 const geladen = KOERPER.map(k => { const i = new Image(); i.src = `steine/${k}.png`; i.decode && i.decode().catch(() => {}); return i; });
+
+// Kleine Vorschau einer Figur, höhere Lagen sind heller
+const vorschauen = {};
+function vorschau(name) {
+  if (vorschauen[name]) return vorschauen[name];
+  const s = R.figur(name, 2), B = Math.max(...s.map(t => t.x)) * 5 + 10, H = Math.max(...s.map(t => t.y)) * 6.5 + 13, F = ['#a8946a', '#c4b082', '#dccb9f', '#eee1c0', '#fffaf0'];
+  const o = s.slice().sort((a, b) => a.z - b.z || a.y - b.y || a.x - b.x).map(t => `<rect x="${t.x * 5 - t.z * 1.5 + 8}" y="${t.y * 6.5 - t.z * 1.5 + 8}" width="9.4" height="12.4" rx="1.6" fill="${F[Math.min(4, t.z)]}" stroke="#3a2f1a" stroke-width=".7"/>`).join('');
+  return vorschauen[name] = `<img class="vorschau" alt="" draggable="false" src="data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${B + 10} ${H + 10}">${o}</svg>`)}">`;
+}
 
 const Z = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const ZEICHNUNG = {
   heim: Z('<path d="M15 5l-7 7 7 7"/>'), frage: Z('<path d="M9 9a3 3 0 1 1 4.500 2.600c-1 .6-1.500 1.200-1.500 2.400M12 17.500v.1"/>'), undo: Z('<path d="M9 7L4 12l5 5M4 12h10a6 6 0 0 1 0 8"/>'), tipp: Z('<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.500 10.900c.6.500.9 1.100.9 2.100h5.200c0-1 .3-1.600.9-2.100A6 6 0 0 0 12 3z"/>'),
   misch: Z('<path d="M3 7h4l10 10h4M3 17h4l3-3M14 10l3-3h4M18 4l3 3-3 3M18 14l3 3-3 3"/>'), rad: Z('<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>'), links: Z('<path d="M15 5l-7 7 7 7"/>'), rechts: Z('<path d="M9 5l7 7-7 7"/>'), haken: Z('<path d="M5 13l4.500 4.500L19 7"/>'), stern: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.500l2.900 6.100 6.600.8-4.900 4.600 1.300 6.600L12 17.300 6.100 20.600l1.300-6.600L2.500 9.400l6.600-.8z"/></svg>',
+  blitz: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 1L4 14h6l-1 9 11-14h-7z" fill="currentColor"/></svg>',
   schloss: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.500 11V8a4.500 4.500 0 0 1 9 0v3" fill="none" stroke="#fff" stroke-width="2.600"/><rect x="5" y="10.500" width="14" height="10.500" rx="2" fill="#fff"/><circle cx="12" cy="15.500" r="1.900" fill="#8a2a1d"/></svg>',
 };
-welt.Bilder = { stein, ort, geladen, SAETZE, Z: ZEICHNUNG };
+welt.Bilder = { stein, vorschau, ort, geladen, SAETZE, Z: ZEICHNUNG };
 })(this);

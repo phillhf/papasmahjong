@@ -4,7 +4,10 @@ $root = Split-Path $PSScriptRoot; Set-Location $root
 $env:TEMP = $env:TMP = 'C:\Android\tmp'
 function Check($was) { if ($LASTEXITCODE -ne 0) { throw "Fehlgeschlagen: $was" } }
 
-node --test tests/regeln.test.js; Check 'Regeltests'
+$rest = Start-Process node '--test','--test-skip-pattern="Drei Jahre"','tests/regeln.test.js' -NoNewWindow -PassThru; $null = $rest.Handle
+$laeufe = 0..2 | ForEach-Object { $env:TEIL = $_; $p = Start-Process node '--test','--test-name-pattern="Drei Jahre"','tests/regeln.test.js' -NoNewWindow -PassThru; $null = $p.Handle; $p }
+Remove-Item Env:TEIL
+@($rest) + $laeufe | ForEach-Object { $_.WaitForExit(); if ($_.ExitCode -ne 0) { throw 'Fehlgeschlagen: Regeltests' } }
 node tests/durchspielen.js; Check 'Durchspielen'
 & .\gradlew.bat assembleRelease lintRelease --parallel --console=plain -q; Check 'Bau'
 $ver = [regex]::Match((Get-Content app\build.gradle.kts -Raw), 'versionName = "([^"]+)"').Groups[1].Value
