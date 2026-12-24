@@ -7,7 +7,7 @@ let zu = async () => {};
 const T = ms => new Promise(r => setTimeout(r, ms));
 module.exports = async arbeit => { try {
   // Edge kann sich vom Aufrufer lösen, daher den Anschluss aus dem Profilordner lesen
-  let port = 0; for (let i = 0; i < 60 && !port; i++) { await T(150); try { port = +fs.readFileSync(path.join(profil, 'DevToolsActivePort'), 'utf8').split('\n')[0]; } catch (e) { /* noch nicht da */ } }
+  let port = 0; for (let i = 0; i < 270 && !port; i++) { await T(150); try { port = +fs.readFileSync(path.join(profil, 'DevToolsActivePort'), 'utf8').split('\n')[0]; } catch (e) { /* noch nicht da */ } }
   assert.ok(port, 'Browser startet nicht');
   const liste = await (await fetch('http://127.0.0.1:' + port + '/json')).json();
   const ws = new WebSocket(liste.find(s => s.type === 'page').webSocketDebuggerUrl); await new Promise(r => { ws.onopen = r; });

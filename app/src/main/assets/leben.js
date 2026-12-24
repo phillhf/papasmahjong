@@ -40,7 +40,7 @@ function fallMalen(c, b, cfg) {
 }
 function falterMalen(c, f, t) {
   const ruht = Math.sin(t * .21 + f.ph) > .72, z = ruht ? f.halt || (f.halt = t) : (f.halt = 0, t); if (!ruht) f.weg = (f.weg || 0) + f.dt; const u = f.weg || 0;
-  const x = f.x + Math.sin(u * .33 + f.ph) * 230 + Math.sin(u * 1.7) * 22, y = f.y + Math.cos(u * .27 + f.ph * 2) * 190 + Math.cos(u * 2.1) * 18, w = Math.atan2(y - (f.ay ?? y), x - (f.ax ?? x)); if (!ruht && f.ax !== undefined) { const d = Math.atan2(Math.sin(w - f.w), Math.cos(w - f.w)); f.w += d * .12; } f.ax = x; f.ay = y;
+  const x = f.x + Math.sin(u * .33 + f.ph) * 230 + Math.sin(u * 1.7) * 22, y = f.y + Math.cos(u * .27 + f.ph * 2) * 190 + Math.cos(u * 2.1) * 18, w = Math.atan2(f.ax === undefined ? 0 : y - f.ay, f.ax === undefined ? 1 : x - f.ax); if (!ruht && f.ax !== undefined) { const d = Math.atan2(Math.sin(w - f.w), Math.cos(w - f.w)); f.w += d * .12; } f.ax = x; f.ay = y;
   const s = ruht ? .55 + .4 * Math.sin(z * 0 + t * 1.6) : .25 + .75 * Math.abs(Math.sin(t * 9 + f.ph));
   for (const sch of [1, 0]) { c.save(); c.translate(x + sch * (ruht ? 3 : 16), y + sch * (ruht ? 4 : 22)); c.rotate(f.w + 1.57); c.globalAlpha = sch ? .22 : 1; c.fillStyle = sch ? '#000' : f.f;
     for (const q of [1, -1]) { c.save(); c.scale(q * s, 1); c.beginPath(); c.ellipse(9, -5, 10, 8, -.5, 0, 6.3); c.fill(); c.beginPath(); c.ellipse(7, 7, 7, 6, .5, 0, 6.3); c.fill(); if (!sch) { c.fillStyle = '#ffffff90'; c.beginPath(); c.arc(11, -6, 3, 0, 6.3); c.fill(); c.fillStyle = f.f; } c.restore(); }

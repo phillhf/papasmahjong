@@ -46,6 +46,7 @@ def zu_einstellungen(knopf):
     start(); tipp('^Einstellungen$'); tipp(knopf, wischen=True, frist=60)
 
 print(adb('install', '-r', APK)); adb('logcat', '-c')
+print([z.strip() for z in adb('shell', 'dumpsys', 'webviewupdate').splitlines() if 'Current WebView' in z])
 start(); foto('1-start')
 
 # Speichern über die Dateiauswahl von Android
@@ -58,7 +59,7 @@ print('Gespeichert:', datei)
 for lauf, (etappe, beenden) in enumerate([(20, False), (47, True)]):
     d['stand']['weiter'] = etappe; open('stand.json', 'w', encoding='utf-8').write(json.dumps(d, ensure_ascii=False)); adb('push', 'stand.json', f'/sdcard/Download/{datei}')
     adb('shell', 'settings', 'put', 'global', 'always_finish_activities', '1' if beenden else '0'); adb('shell', 'am', 'force-stop', PAKET); adb('shell', 'pm', 'clear', PAKET)
-    zu_einstellungen('^Zurückholen$'); foto(f'4-auswahl-{lauf}'); tipp(re.escape(datei[:20])); suche('Spielstand zurückholen'); foto(f'5-frage-{lauf}'); tipp('Ja, zurückholen'); suche('Weiterreisen'); suche(f'Etappe {etappe + 1}\\b'); foto(f'6-zurueck-{lauf}'); print('Zurückgeholt: Etappe', etappe + 1, '(App zwischendurch beendet)' if beenden else '')
+    zu_einstellungen('^Zurückholen$'); foto(f'4-auswahl-{lauf}'); tipp('^' + re.escape(datei[:20])); suche('Spielstand zurückholen'); foto(f'5-frage-{lauf}'); tipp('Ja, zurückholen'); suche('Weiterreisen'); suche(f'Etappe {etappe + 1}\\b'); foto(f'6-zurueck-{lauf}'); print('Zurückgeholt: Etappe', etappe + 1, '(App zwischendurch beendet)' if beenden else '')
 adb('shell', 'settings', 'put', 'global', 'always_finish_activities', '0')
 
 # Karte zeigen, in den Hintergrund und zurück, Neustart behält den Stand
