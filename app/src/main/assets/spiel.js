@@ -1,6 +1,6 @@
 /* Oberfläche der Steinreise */
 'use strict';
-const VERSION = '0.5.0', SPEICHER = 'steinreise.stand', { ARTEN, ETAPPEN } = R, GESAMT = R.STATIONEN * ETAPPEN, Z = Bilder.Z;
+const VERSION = '0.5.1', SPEICHER = 'steinreise.stand', { ARTEN, ETAPPEN } = R, GESAMT = R.STATIONEN * ETAPPEN, Z = Bilder.Z;
 const e = i => document.getElementById(i), seite = e('seite'), fenster = e('fenster');
 const MONATE = 'Januar Februar März April Mai Juni Juli August September Oktober November Dezember'.split(' '), TAGE = 'Sonntag Montag Dienstag Mittwoch Donnerstag Freitag Samstag'.split(' ');
 const tagName = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -73,7 +73,7 @@ const SEITEN = {
       <h2>Farbe der Steine</h2><p class="leise">Neue Farben liegen in den Truhen am Ende der Gärten.</p><div class="farben"><button data-tu="muster:" class="${S.muster ? '' : 'an'}" aria-pressed="${!S.muster}">${probe('', true)}Jade</button>${GAERTEN.map((g, c) => S.truhen[c] ? `<button data-tu="muster:${g.stein}" class="${S.muster === g.stein ? 'an' : ''}" aria-pressed="${S.muster === g.stein}">${probe(g.stein, true)}${g.steinName}</button>` : `<button class="zu" data-tu="truhewo:${c}" aria-label="Noch verschlossen, ${g.name}">${Z.schloss}${g.name}</button>`).join('')}</div>
       <h2>Bild und Ton</h2>${schalter('hell', 'Freie Steine hervorheben', 'Steine, die noch nicht weg können, sind etwas dunkler.')}${schalter('ton', 'Töne', 'Leises Klacken und Klingen beim Spielen.')}${schalter('klang', 'Gartenklänge', 'Wasser, Wind, Vögel und Klangschalen im Hintergrund.')}${schalter('leben', 'Bewegung auf der Karte', 'Kois, Blütenblätter, Laternen und Schnee.')}
       <h2>Spielstand sichern</h2><p class="leise">Speichere deinen Fortschritt als Datei, zum Beispiel für ein neues Handy. Dort holst du ihn hier wieder zurück.</p><div class="reihe">${knopf('sichern', 'Speichern')}${knopf('holen', 'Zurückholen')}</div>
-      <p class="leise">Papas Mahjong ${VERSION}. Keine Werbung, keine Käufe, kein Internet. Dein Spielstand bleibt auf diesem Gerät.</p></div>`;
+      ${knopf('datenschutz', 'Datenschutz')}<p class="leise">Papas Mahjong ${VERSION}. Keine Werbung, keine Käufe, kein Internet. Dein Spielstand bleibt auf diesem Gerät.</p></div>`;
   },
   rueckblick() {
     const z = S.zahl, tage = Object.keys(S.tage).length, folge = Stand.laengsteFolge(S.tage), gold = Object.keys(S.gold).length, truhen = Object.keys(S.truhen).length, arten = Object.entries(z.arten).sort((a, b) => b[1] - a[1]).slice(0, 3), seit = ausTag(S.seit), w = (n, eins, viele) => `<div><b>${punktZahl(n)}</b><span>${n === 1 ? eins : viele}</span></div>`;
@@ -229,6 +229,7 @@ window.geholt = text => {
 const TU = {
   start: () => zeige('start'), reise: () => zeige('reise'), kalender: () => { monat = null; zeige('kalender'); }, frei: () => zeige('frei'), optionen: () => zeige('optionen'), rueckblick: () => zeige('rueckblick'),
   truhe: c => oeffne(+c), truhewo: c => melde(`Diese Farbe liegt in der Truhe im ${GAERTEN[+c].name}.`), muster: f => { S.muster = f; sichern(); schalte(); frisch(); }, nimm: r => { const [f, ...w] = r.split(':'); S.muster = f; sichern(); schalte(); const [k, ...x] = w; TU[k](x.join(':')); },
+  datenschutz: () => dialog(`<h2>Datenschutz</h2><p>Papas Mahjong hat kein Konto, keine Werbung, keine Käufe und keine Berechtigungen, auch nicht für das Internet. Niemand bekommt Daten von dir.</p><p>Auf dem Gerät liegen nur dein Spielstand und deine Einstellungen. Sie verschwinden, wenn du das Spiel deinstallierst. Eine Sicherungsdatei entsteht nur, wenn du sie selbst speicherst.</p><p>Ist die Sicherung von Android eingeschaltet, kann Android den Spielstand in deinem eigenen Google-Konto ablegen.</p><p class="leise">Vollständig unter github.com/phillhf/papasmahjong, Datei store/DATENSCHUTZ.md. Anbieter: phillhf</p>${knopf('zu', 'Schließen', 'haupt')}`),
   sichern: () => { const name = `Papas-Mahjong-${tagName(heute())}.json`; if (window.App) return App.speichern(name); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([sicherungsText()], { type: 'application/json' })); a.download = name; a.click(); gesichert(true); },
   holen: () => { if (window.App) return App.holen(); const i = document.createElement('input'); i.type = 'file'; i.accept = '.json,application/json'; i.onchange = () => i.files[0] && i.files[0].text().then(window.geholt); i.click(); },
   uebernimm: () => { if (!mitgebracht) return; S = bereite(mitgebracht); mitgebracht = null; spiel = null; sichern(); schalte(); zeige('start'); melde('Dein Spielstand ist wieder da.'); },
