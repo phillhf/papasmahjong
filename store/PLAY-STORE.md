@@ -1,6 +1,7 @@
 # Papas Mahjong im Play Store veröffentlichen
 
-Alles, was die Play Console verlangt, liegt in diesem Ordner. Stand 24.12.2026: vorbereitet, **noch nichts angelegt oder eingereicht**.
+Alles, was die Play Console verlangt, liegt in diesem Ordner. Stand 24.12.2026: App in der Play Console
+angelegt (App-ID 4972313276976653780). Store-Eintrag, App-Inhalte, Hochladen und Einreichen **stehen noch aus**.
 
 Google verlangt bei einem privaten Entwicklerkonto vor der Veröffentlichung einen geschlossenen Test mit mindestens
 12 Testern über 14 Tage am Stück.
