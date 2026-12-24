@@ -1,6 +1,6 @@
 /* Oberfläche der Steinreise */
 'use strict';
-const VERSION = '0.3.2', SPEICHER = 'steinreise.stand', { ARTEN, ETAPPEN } = R, GESAMT = R.STATIONEN * ETAPPEN, Z = Bilder.Z;
+const VERSION = '0.4.0', SPEICHER = 'steinreise.stand', { ARTEN, ETAPPEN } = R, GESAMT = R.STATIONEN * ETAPPEN, Z = Bilder.Z;
 const e = i => document.getElementById(i), seite = e('seite'), fenster = e('fenster');
 const MONATE = 'Januar Februar März April Mai Juni Juli August September Oktober November Dezember'.split(' '), TAGE = 'Sonntag Montag Dienstag Mittwoch Donnerstag Freitag Samstag'.split(' ');
 const tagName = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -26,19 +26,15 @@ const GROESSEN = [['klein', 'Klein'], ['mittel', 'Mittel'], ['gross', 'Groß']];
 const SEITEN = {
   start() {
     const fertig = S.weiter >= GESAMT, nr = Math.min(S.weiter, GESAMT - 1), c = Math.floor(nr / ETAPPEN), t = tagName(heute()), n = teileVon(t).filter(Boolean).length;
-    return `<section class="start">${Bilder.ort(c)}<div class="titel"><h1>Papas Mahjong</h1></div>
-      <div class="wahl">${knopf(fertig ? 'reise' : 'weiter', `<b>${fertig ? 'Die Reise ansehen' : S.weiter ? 'Weiterreisen' : 'Reise beginnen'}</b><span>${fertig ? 'Alle zwölf Steine gefunden' : `${REISE.orte[c].name}, Etappe ${nr % ETAPPEN + 1} von ${ETAPPEN}`}</span>`, 'haupt')}
+    return `<section class="start">${Bilder.bild(GAERTEN[c].bild)}<div class="titel"><h1>Papas Mahjong</h1></div>
+      <div class="wahl">${knopf('reise', `<b>${fertig ? 'Die Reise ansehen' : S.weiter ? 'Weiterreisen' : 'Reise beginnen'}</b><span>${fertig ? 'Alle zwölf Gärten durchwandert' : `${GAERTEN[c].name}, Etappe ${nr + 1}`}</span>`, 'haupt')}
       ${knopf('tag:' + t, `<b>Aufgaben des Tages</b><span>${n ? `${n} von 3 geschafft` : 'Leicht, mittel oder knifflig'}</span>${S.tage[t] ? `<i class="ok">${Z.haken}</i>` : ''}`, 'zweit')}
-      <div class="reihe">${knopf('reise', 'Reisekarte')}${knopf('kalender', 'Kalender')}</div><div class="reihe">${knopf('frei', 'Freies Spiel')}${knopf('optionen', 'Einstellungen')}</div></div></section>`;
+      <div class="reihe">${knopf('kalender', 'Kalender')}${knopf('frei', 'Freies Spiel')}</div>${knopf('optionen', 'Einstellungen')}</div></section>`;
   },
   reise() {
-    const jetzt = Math.floor(S.weiter / ETAPPEN);
-    return kopf('Reisekarte') + `<div class="rollen">` + REISE.orte.map((o, c) => {
-      const da = Math.max(0, Math.min(ETAPPEN, S.weiter - c * ETAPPEN)), offen = c <= jetzt, voll = da === ETAPPEN;
-      if (!offen) return `<article class="ort-karte zu"><h2>${c + 1}. ${o.name}</h2><p>Noch ${(c - jetzt) * ETAPPEN - S.weiter % ETAPPEN} Etappen bis hierher</p></article>`;
-      return `<article class="ort-karte${c === jetzt ? ' jetzt' : ''}"><div class="bild">${Bilder.ort(c)}</div><h2>${c + 1}. ${o.name}</h2>${voll ? `<p>Gefunden: ${o.stein}</p>${knopf('karte:' + c, 'Postkarte lesen')}` : `<p>${da} von ${ETAPPEN} Etappen geschafft</p>`}
-        <div class="etappen">${Array.from({ length: ETAPPEN }, (_, i) => { const n = c * ETAPPEN + i, g = n < S.weiter; return `<button data-tu="etappe:${n}" class="${g ? S.gold[n] ? 'gold' : 'gut' : n === S.weiter ? 'dran' : ''}" ${n > S.weiter ? 'disabled' : ''} aria-label="Etappe ${i + 1}">${i + 1}</button>`; }).join('')}</div></article>`;
-    }).join('') + `<p class="leise">Goldene Etappen hast du ohne Tipp und ohne Mischen geschafft.</p></div>`;
+    const punkt = n => { const c = Math.floor(n / ETAPPEN), [x, y] = KARTE[c][(n % ETAPPEN + 1) * 8], da = n < S.weiter; return `<button class="punkt ${da ? S.gold[n] ? 'gold' : 'gut' : n === S.weiter ? 'dran' : 'zu'}" style="left:${x}%;top:${y}%" data-tu="etappe:${n}" ${n > S.weiter ? 'disabled' : ''} aria-label="Etappe ${n + 1}">${n > S.weiter ? Z.schloss : n + 1}</button>`; };
+    return `<section class="reise"><header class="kopf"><button class="rund" data-tu="start" aria-label="Zurück">${Z.heim}</button><div><h1>Reise</h1><p>${S.weiter >= GESAMT ? 'Du bist am Ziel' : `Etappe ${S.weiter + 1} von ${GESAMT}`}</p></div></header><div class="rollen karte"><div class="welt">`
+      + GAERTEN.map((g, c) => `<div class="garten"><img src="karte/${g.karte}.jpg" alt="" draggable="false" loading="lazy" decoding="async">${Array.from({ length: ETAPPEN }, (_, i) => punkt(c * ETAPPEN + i)).join('')}<b class="schild">${g.name}</b></div>`).reverse().join('') + `<i id="licht" hidden></i></div></div></section>`;
   },
   tag() {
     const d = ausTag(tagDatum), g = teileVon(tagDatum), n = g.filter(Boolean).length;
@@ -72,17 +68,16 @@ const SEITEN = {
       <p class="leise">Papas Mahjong ${VERSION}. Keine Werbung, keine Käufe, kein Internet. Dein Spielstand bleibt auf diesem Gerät.</p></div>`;
   },
   spiel() {
-    const st = spiel.st, a = ARTEN[st.art], titel = spiel.wo === 'reise' ? `${REISE.orte[ortNr()].name}, Etappe ${spiel.nr % ETAPPEN + 1}` : spiel.wo === 'tag' ? (d => `${TAGE[d.getDay()].slice(0, 2)}, ${d.getDate()}. ${MONATE[d.getMonth()]}`)(ausTag(spiel.datum)) : 'Freies Spiel';
-    return `<section class="spiel">${Bilder.ort(ortNr())}<header class="kopf"><button class="rund" data-tu="verlassen" aria-label="Zurück">${Z.heim}</button><div><h1>${titel}</h1><p id="stand"></p></div><button class="rund" data-tu="regel" aria-label="Spielregel: ${a.name}">${Z.frage}</button></header>
+    const st = spiel.st, a = ARTEN[st.art], titel = spiel.wo === 'reise' ? `Etappe ${spiel.nr + 1}` : spiel.wo === 'tag' ? (d => `${TAGE[d.getDay()].slice(0, 2)}, ${d.getDate()}. ${MONATE[d.getMonth()]}`)(ausTag(spiel.datum)) : 'Freies Spiel';
+    return `<section class="spiel">${hintergrund()}<header class="kopf"><button class="rund" data-tu="verlassen" aria-label="Zurück">${Z.heim}</button><div><h1>${titel}</h1><p id="stand"></p></div><button class="rund" data-tu="regel" aria-label="Spielregel: ${a.name}">${Z.frage}</button></header>
       <div id="feld"><div id="brett"></div></div>
       <footer id="hilfen"><button data-tu="undo">${Z.undo}<span>Zurück</span></button><button data-tu="tipp">${Z.tipp}<span>Tipp</span></button><button data-tu="misch">${Z.misch}<span>Mischen</span></button></footer></section>`;
   },
 };
-function ortNr() { return spiel.wo === 'reise' ? Math.floor(spiel.nr / ETAPPEN) : (spiel.st.start * 5 + 3) % R.STATIONEN; }
-function zeige(a) { ansicht = a; fenster.hidden = true; e('hinweis').classList.remove('da'); seite.className = 's-' + a; seite.innerHTML = SEITEN[a](); if (a === 'spiel') bauBrett(); if (a === 'reise') { const j = seite.querySelector('.jetzt'); if (j) j.scrollIntoView({ block: 'start' }); } }
+const gartenNr = () => Math.floor(spiel.nr / ETAPPEN), hintergrund = () => spiel.wo === 'reise' ? Bilder.bild(GAERTEN[gartenNr()].bild) : Bilder.ort((spiel.st.start * 5 + 3) % R.STATIONEN);
+function zeige(a) { ansicht = a; fenster.hidden = true; e('hinweis').classList.remove('da'); seite.className = 's-' + a; seite.innerHTML = SEITEN[a](); if (a === 'spiel') bauBrett(); if (a === 'reise') zeigeStelle(S.weiter); }
 function frisch() { const r = seite.querySelector('.rollen'), y = r ? r.scrollTop : 0; seite.innerHTML = SEITEN[ansicht](); const n = seite.querySelector('.rollen'); if (n) n.scrollTop = y; }
 function dialog(html) { fenster.innerHTML = `<div class="blatt">${html}</div>`; fenster.hidden = false; const k = fenster.querySelector('.haupt'); if (k) k.focus({ preventScroll: true }); }
-const absatz = t => t.split('\n\n').map(x => `<p>${x}</p>`).join('');
 
 /* ---------- Ein Brett spielen ---------- */
 function plan(wo, was) { if (wo === 'reise') return R.etappe(was); if (wo === 'tag') { const d = ausTag(was.datum); return R.tag(d.getFullYear(), d.getMonth(), d.getDate(), was.teil); } return R.freiesSpiel(S.frei.groesse, S.frei.art, was, S.frei.stufe, S.frei.figur); }
@@ -165,26 +160,39 @@ function undo() { verdecke(); gewaehlt = []; const l = R.zurueck(spiel.st); if (
 function sieg() {
   const { wo, st } = spiel, gold = R.gold(st); let titel = 'Geschafft!', t = '', knoepfe = '', station = -1; Ton.sieg();
   if (wo === 'reise') {
-    const nr = spiel.nr; if (gold) S.gold[nr] = 1; if (nr === S.weiter) { S.weiter++; if (S.weiter % ETAPPEN === 0) station = nr / ETAPPEN | 0; }
-    t = `${REISE.orte[ortNr()].name}, Etappe ${nr % ETAPPEN + 1} von ${ETAPPEN}`; knoepfe = station >= 0 ? knopf('karte:' + station, 'Postkarte ansehen', 'haupt') : (nr + 1 < GESAMT ? knopf('etappe:' + (nr + 1), 'Nächste Etappe', 'haupt') : '') + knopf('reise', 'Zur Reisekarte');
+    const nr = spiel.nr, schon = nr < S.weiter; let neu = false; if (gold) S.gold[nr] = 1; if (nr === S.weiter) { S.weiter++; if (S.weiter % ETAPPEN === 0) station = nr / ETAPPEN | 0; }
+    neu = nr === S.weiter - 1 && !schon; t = `Etappe ${nr + 1} von ${GESAMT}`; if (neu && S.weiter >= GESAMT) { titel = 'Du bist am Ziel'; t = 'Alle zwölf Gärten liegen hinter dir.'; } else if (neu && station >= 0) { titel = `${GAERTEN[station].name} geschafft`; t = `Der nächste Garten: ${GAERTEN[station + 1].name}`; }
+    knoepfe = neu ? knopf('weg:' + nr, 'Weitergehen', 'haupt') : knopf('reise', 'Zur Karte', 'haupt');
   } else if (wo === 'tag') {
     const d = spiel.datum, g = teileVon(d).slice(), schonDa = !!S.tage[d]; g[spiel.teil] = Math.max(g[spiel.teil], gold ? 2 : 1); S.teile[d] = g; const auf = [0, 1, 2].filter(i => !g[i]); S.tage[d] = Math.max(S.tage[d] || 0, gold ? 2 : 1); const n = Object.keys(S.tage).filter(x => x.startsWith(d.slice(0, 7))).length, ziel = schonDa ? 0 : [7, 15].find(z => n === z) || (n === new Date(+d.slice(0, 4), +d.slice(5, 7), 0).getDate() ? n : 0);
     titel = ziel ? `${ziel === 7 ? 'Bronze' : ziel === 15 ? 'Silber' : 'Gold'} für den ${MONATE[+d.slice(5, 7) - 1]}!` : titel; t = schonDa ? `${3 - auf.length} von 3 Aufgaben an diesem Tag geschafft.` : n === 1 ? 'Dein erster Tag in diesem Monat.' : `${n} Tage in diesem Monat geschafft.`; tagDatum = d; knoepfe = (auf.length ? knopf('teil:' + auf[0], `Nächste Aufgabe: ${STUFEN[auf[0]]}`, 'haupt') : '') + knopf('kalender', 'Zum Kalender', auf.length ? '' : 'haupt') + knopf('start', 'Zum Start');
   } else { t = `${ARTEN[st.art].name} ist abgeräumt.`; knoepfe = knopf('freilos', 'Noch ein Spiel', 'haupt') + knopf('start', 'Zum Start'); }
   delete S.lauf[platz(spiel)]; sichern();
-  dialog(`<div class="bild">${Bilder.ort(ortNr())}</div><h2>${titel}</h2><p>${t}</p>${gold ? `<p class="goldzeile">${Z.stern} Ganz ohne Hilfe, dafür gibt es Gold.</p>` : !st.tipps && R.erloschen(st) ? '<p>Ein Blitz ist erloschen, deshalb diesmal ohne Gold.</p>' : !st.tipps && !R.geschafft(st) ? `<p>Alles abgeräumt. Für Gold brauchst du ${punktZahl(st.ziel)} Punkte.</p>` : ''}${knoepfe}`);
+  dialog(`<div class="bild">${hintergrund()}</div><h2>${titel}</h2><p>${t}</p>${gold ? `<p class="goldzeile">${Z.stern} Ganz ohne Hilfe, dafür gibt es Gold.</p>` : !st.tipps && R.erloschen(st) ? '<p>Ein Blitz ist erloschen, deshalb diesmal ohne Gold.</p>' : !st.tipps && !R.geschafft(st) ? `<p>Alles abgeräumt. Für Gold brauchst du ${punktZahl(st.ziel)} Punkte.</p>` : ''}${knoepfe}`);
 }
-function postkarte(c) { const o = REISE.orte[c], letzte = c === R.STATIONEN - 1; dialog(`<div class="bild">${Bilder.ort(c)}</div><p class="oben">Postkarte ${c + 1} von ${R.STATIONEN}</p><h2>${o.name}</h2>${absatz(o.karte)}<p class="goldzeile">${Z.stern} Gefunden: ${o.stein}</p>${!letzte && S.weiter === (c + 1) * ETAPPEN ? knopf('weiter', `Weiter: ${REISE.orte[c + 1].name}`, 'haupt') : ''}${knopf('reise', 'Zur Reisekarte', letzte ? 'haupt' : '')}`); }
+/* ---------- Unterwegs auf der Karte ---------- */
+// Ort auf der ganzen Karte in Prozent: Garten 1 liegt unten, Garten 12 oben
+const aufKarte = (c, k) => [KARTE[c][k][0], (GAERTEN.length - 1 - c + KARTE[c][k][1] / 100) / GAERTEN.length * 100];
+function blickAuf(y) { const r = seite.querySelector('.karte'); r.scrollTop = r.firstElementChild.offsetHeight * y / 100 - r.clientHeight * .55; }
+function zeigeStelle(n) { const m = Math.min(n, GESAMT - 1); blickAuf(aufKarte(Math.floor(m / ETAPPEN), (m % ETAPPEN + 1) * 8)[1]); }
+/* Nach einer geschafften Etappe wandert ein Licht den Weg entlang zum nächsten Punkt. */
+function wandere(n) {
+  zeige('reise'); if (n + 1 >= GESAMT) return; const c = Math.floor(n / ETAPPEN), a = (n % ETAPPEN + 1) * 8, l = []; for (let k = 0; k <= 8; k++) l.push(aufKarte(c, a + k));
+  if (n % ETAPPEN === ETAPPEN - 1) for (let k = 0; k <= 8; k++) l.push(aufKarte(c + 1, k));
+  const licht = e('licht'), ziel = seite.querySelector(`[data-tu="etappe:${n + 1}"]`), dauer = l.length * 170; let t0 = 0; licht.hidden = false; ziel.classList.add('wartet');
+  const schritt = t => { if (!licht.isConnected) return; t0 = t0 || t; const q = Math.min(1, (t - t0) / dauer), s = q * q * (3 - 2 * q) * (l.length - 1), i = Math.min(l.length - 2, Math.floor(s)), m = s - i, x = l[i][0] + (l[i + 1][0] - l[i][0]) * m, y = l[i][1] + (l[i + 1][1] - l[i][1]) * m; licht.style.left = x + '%'; licht.style.top = y + '%'; blickAuf(y); if (q < 1) requestAnimationFrame(schritt); else { licht.hidden = true; ziel.classList.remove('wartet'); Ton.klack(); } };
+  blickAuf(l[0][1]); requestAnimationFrame(schritt);
+}
 
 /* ---------- Bedienung ---------- */
 const TU = {
   start: () => zeige('start'), reise: () => zeige('reise'), kalender: () => { monat = null; zeige('kalender'); }, frei: () => zeige('frei'), optionen: () => zeige('optionen'),
-  weiter: () => { if (!S.gesehen.anfang) { S.gesehen.anfang = 1; sichern(); dialog(`<h2>${REISE.anfang[0]}</h2>${absatz(REISE.anfang[1])}${knopf('weiter', 'Reise beginnen', 'haupt')}`); } else starte('reise', S.weiter); },
-  etappe: n => +n <= S.weiter && starte('reise', +n), tag: t => { if (t > tagName(heute())) return; tagDatum = t; tagVon = ansicht === 'kalender' ? 'kalender' : 'start'; zeige('tag'); }, tagzu: () => zeige(tagVon), teil: i => starte('tag', { datum: tagDatum, teil: +i }), karte: c => postkarte(+c), monat: d => { monat = new Date(monat.getFullYear(), monat.getMonth() + +d, 1); frisch(); },
+  weg: n => wandere(+n),
+  etappe: n => +n <= S.weiter && starte('reise', +n), tag: t => { if (t > tagName(heute())) return; tagDatum = t; tagVon = ansicht === 'kalender' ? 'kalender' : 'start'; zeige('tag'); }, tagzu: () => zeige(tagVon), teil: i => starte('tag', { datum: tagDatum, teil: +i }), monat: d => { monat = new Date(monat.getFullYear(), monat.getMonth() + +d, 1); frisch(); },
   figuren: () => zeige('figuren'), figur: n => { S.frei = { ...S.frei, figur: n }; sichern(); zeige('frei'); }, favorit: n => { S.favoriten = S.favoriten.includes(n) ? S.favoriten.filter(x => x !== n) : [...S.favoriten, n]; sichern(); frisch(); }, fs: k => { S.frei = { ...S.frei, stufe: +k }; sichern(); frisch(); },
   fg: k => { S.frei = { ...S.frei, groesse: k }; sichern(); frisch(); }, fa: k => { S.frei = { ...S.frei, art: k }; sichern(); frisch(); }, freilos: () => { delete S.lauf.frei; starte('frei', Date.now() >>> 0); }, freiweiter: () => starte('frei'),
   satz: k => { S.satz = k; sichern(); frisch(); }, schalter: k => { S[k] = !S[k]; if (k === 'ton') { Ton.an = S.ton; if (S.ton) Ton.paar(); } sichern(); frisch(); },
-  verlassen: () => { const w = spiel.wo; verdecke(); if (w === 'tag') tagDatum = spiel.datum; zeige({ reise: 'start', tag: 'tag', frei: 'frei' }[w]); }, regel: () => zeigeRegel(), zu: () => { fenster.hidden = true; }, nochmal: () => { const s = spiel; starte(s.wo, s.wo === 'tag' ? s : s.nr, true); },
+  verlassen: () => { const w = spiel.wo; verdecke(); if (w === 'tag') tagDatum = spiel.datum; zeige({ reise: 'reise', tag: 'tag', frei: 'frei' }[w]); }, regel: () => zeigeRegel(), zu: () => { fenster.hidden = true; }, nochmal: () => { const s = spiel; starte(s.wo, s.wo === 'tag' ? s : s.nr, true); },
   undo, undozu: () => { fenster.hidden = true; undo(); }, misch: mischen, mischjetzt: () => { fenster.hidden = true; mischen(); },
   tipp: () => { const st = spiel.st; verdecke(); if (R.gewonnen(st)) return; const p = R.tipp(st); if (!p) return pruefeEnde(); st.tipps++; sichern(); gewaehlt = []; if (merk()) { p.forEach(i => { el[i].dataset.zeig = 1; }); male(); setTimeout(() => { p.forEach(i => { if (el[i]) delete el[i].dataset.zeig; }); if (spiel && spiel.st === st && ansicht === 'spiel') male(); }, 1800); } else male(); leuchte(p, merk() ? 1800 : 5000); },
 };

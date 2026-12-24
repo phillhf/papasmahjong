@@ -67,7 +67,7 @@ const stein = (g, satz) => puffer[satz + g] || (puffer[satz + g] = uri(`<svg xml
 
 // Landschaften, berechnet mit werkzeuge/landschaft (1200 x 1600, das Wahrzeichen steht in der Mitte)
 const ORTE = ['nordsee', 'rhein', 'alpen', 'venedig', 'griechenland', 'istanbul', 'kappadokien', 'samarkand', 'jaipur', 'himalaya', 'lotus', 'kyoto'];
-const ort = i => `<img class="ort" src="orte/${ORTE[i]}.jpg" alt="" draggable="false">`;
+const bild = name => `<img class="ort" src="orte/${name}.jpg" alt="" draggable="false">`, ort = i => bild(ORTE[i]);
 
 // Steinkörper liegen als fertige Bilder in steine/ (werkzeuge/steine.js) und werden beim Start vorgeladen, damit beim Antippen nichts stockt
 const KOERPER = ['hell', 'wahl', 'rueck', 'blau', 'gold', 'eis', 'rot', 'hell-d', 'rueck-d', 'blau-d', 'gold-d', 'eis-d', 'rot-d'];
@@ -89,5 +89,5 @@ const ZEICHNUNG = {
   blitz: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 1L4 14h6l-1 9 11-14h-7z" fill="currentColor"/></svg>',
   schloss: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.500 11V8a4.500 4.500 0 0 1 9 0v3" fill="none" stroke="#fff" stroke-width="2.600"/><rect x="5" y="10.500" width="14" height="10.500" rx="2" fill="#fff"/><circle cx="12" cy="15.500" r="1.900" fill="#8a2a1d"/></svg>',
 };
-welt.Bilder = { stein, vorschau, ort, geladen, SAETZE, Z: ZEICHNUNG };
+welt.Bilder = { stein, vorschau, bild, ort, geladen, SAETZE, Z: ZEICHNUNG };
 })(this);

@@ -17,14 +17,24 @@ require('./browser.js')(async ({ cdp, js, finger, datei, T, fehler }) => {
     assert.equal(await js('return spiel.st.zuege.length'), vor + 1, 'Zug kam nicht an: ' + z); } await T(900); console.log('Brett fertig nach', Math.round(performance.now() / 1000), 's'); };
   await cdp('Emulation.setDeviceMetricsOverride', { width: 412, height: 870, deviceScaleFactor: 1, mobile: true }); await laden();
   if (teil === 'anfang') {
-  await tipp('[data-tu=weiter]', 200); assert.match(await js(`return e('fenster').textContent`), /Koffer/); await tipp('#fenster .haupt', 900);
+  await tipp('[data-tu=reise]', 500);
+  // Karte: alle 180 Punkte da, nur der erste offen, liegt sichtbar im Bild, Punkte überlappen auf dem kleinsten Handy nicht
+  assert.deepEqual(await js(`const l=[...document.querySelectorAll('.punkt')];return[l.length,l.filter(x=>!x.disabled).length]`), [180, 1]);
+  assert.ok(await js(`const q=document.querySelector('.punkt.dran').getBoundingClientRect();return q.top>70&&q.bottom<innerHeight`), 'Aktueller Punkt nicht im Bild');
+  await cdp('Emulation.setDeviceMetricsOverride', { width: 360, height: 640, deviceScaleFactor: 1, mobile: true }); await T(200);
+  assert.deepEqual(await js(`const eng=[];for(const g of document.querySelectorAll('.garten')){const l=[...g.querySelectorAll('.punkt')].map(x=>[parseFloat(x.style.left)*3.6,parseFloat(x.style.top)*6.12]);l.forEach((a,i)=>{if(a[0]<30||a[0]>330)eng.push(['rand',i]);l.slice(i+1).forEach((b,k)=>{const d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(d<53)eng.push([i,i+k+1,Math.round(d)])})})}return eng`), []);
+  // Kein Schild verdeckt einen Punkt, auch nicht den großen aktuellen
+  assert.deepEqual(await js(`const zu=[],P=[...document.querySelectorAll('.punkt')].map(x=>[x.dataset.tu,x.getBoundingClientRect()]);for(const s of document.querySelectorAll('.schild')){const q=s.getBoundingClientRect();for(const [n,p] of P){const x=p.x+p.width/2,y=p.y+p.height/2,r=30,dx=Math.max(q.left-x,0,x-q.right),dy=Math.max(q.top-y,0,y-q.bottom);if(Math.hypot(dx,dy)<r)zu.push([s.textContent,n,Math.round(Math.hypot(dx,dy))])}}return zu`), []);
+  await cdp('Emulation.setDeviceMetricsOverride', { width: 412, height: 870, deviceScaleFactor: 1, mobile: true }); await T(200); await tipp('.punkt.dran', 900);
   assert.equal(await js(`return document.querySelectorAll('.tippt').length`), 2, 'Einführung zeigt kein Paar');
   const gl = await js(`return [...document.querySelectorAll('.tippt')].map(x=>+x.dataset.i)`); await stein(gl[0]); await stein(gl[1]); await T(200); assert.equal(await js('return spiel.st.zuege.length'), 1);
   // Ein blockierter Stein erklärt, warum er nicht geht
   const zu = await js(`return spiel.st.s.findIndex((t,i)=>!t.weg&&R.sperre(spiel.st,i)?.art==='seite')`); if (zu >= 0) { await stein(zu); assert.match(await js(`return e('hinweis').textContent`), /Links und rechts/); }
-  await laden(); await tipp('[data-tu=weiter]', 800); assert.equal(await js('return spiel.st.zuege.length'), 1, 'Spielstand weg nach Neuladen');
+  await laden(); await tipp('[data-tu=reise]', 500); await tipp('.punkt.dran', 800); assert.equal(await js('return spiel.st.zuege.length'), 1, 'Spielstand weg nach Neuladen');
   await tipp('[data-tu=undo]'); assert.equal(await js('return spiel.st.zuege.length'), 0); await tipp('[data-tu=tipp]', 200); assert.equal(await js(`return document.querySelectorAll('.tippt').length`), 2);
-  await zuEnde(); assert.equal(await js('return S.weiter'), 1); assert.match(await js(`return e('fenster').textContent`), /Geschafft/); await tipp('#fenster .haupt', 500); assert.equal(await js('return spiel.nr'), 1);
+  await zuEnde(); assert.equal(await js('return S.weiter'), 1); assert.match(await js(`return e('fenster').textContent`), /Geschafft/); await tipp('#fenster .haupt', 2600); assert.deepEqual(await js(`return [ansicht,e('licht').hidden,document.querySelector('.punkt.dran').textContent,document.querySelectorAll('.punkt.gut,.punkt.gold').length]`), ['reise', true, '2', 1]); await tipp('.punkt.dran', 600); assert.equal(await js('return spiel.nr'), 1); await js('return zurueckTaste()'); assert.equal(await js('return ansicht'), 'reise');
+  // Über das Tor in den nächsten Garten
+  await js(`S.weiter=15;wandere(14)`); await T(4200); assert.equal(await js(`const q=document.querySelector('.punkt.dran').getBoundingClientRect();return e('licht').hidden&&q.top>70&&q.bottom<innerHeight`), true);
   await js(`return zurueckTaste()`); assert.equal(await js('return ansicht'), 'start'); assert.equal(await js('return zurueckTaste()'), false);
   }
   if (teil === 'tag') { await tipp('[data-tu^="tag:"]', 400); assert.equal(await js(`return document.querySelectorAll('.aufgabe').length`), 3); await tipp('[data-tu="teil:0"]', 500); if (!await js(`return e('fenster').hidden`)) await tipp('#fenster .haupt', 600); await zuEnde(); assert.equal(await js('return Object.keys(S.tage).length'), 1); assert.match(await js(`return e('fenster').textContent`), /erster Tag/); assert.deepEqual(await js('return Object.values(S.teile)[0].map(x=>x>0)'), [true, false, false]);
