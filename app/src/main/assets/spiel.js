@@ -1,6 +1,6 @@
 /* Oberfläche der Steinreise */
 'use strict';
-const VERSION = '0.3.1', SPEICHER = 'steinreise.stand', { ARTEN, ETAPPEN } = R, GESAMT = R.STATIONEN * ETAPPEN, Z = Bilder.Z;
+const VERSION = '0.3.2', SPEICHER = 'steinreise.stand', { ARTEN, ETAPPEN } = R, GESAMT = R.STATIONEN * ETAPPEN, Z = Bilder.Z;
 const e = i => document.getElementById(i), seite = e('seite'), fenster = e('fenster');
 const MONATE = 'Januar Februar März April Mai Juni Juli August September Oktober November Dezember'.split(' '), TAGE = 'Sonntag Montag Dienstag Mittwoch Donnerstag Freitag Samstag'.split(' ');
 const tagName = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -102,7 +102,7 @@ function lehre() { melde('Tippe die beiden leuchtenden Steine an.', 60000); cons
 let gewaehlt = [], el = [], offenBis = 0, uhrMerk, uhrLeucht, sperreTipp = false;
 const merk = () => spiel.st.art === 'merken';
 function bauBrett() {
-  gewaehlt = []; const st = spiel.st, b = e('brett'); b.innerHTML = ''; b.className = 'art-' + st.art + ' satz-' + S.satz + (S.hell ? ' hell' : '');
+  gewaehlt = []; const st = spiel.st, b = e('brett'); b.innerHTML = ''; b.className = 'art-' + st.art + (S.hell ? ' hell' : '');
   el = st.s.map((t, i) => { const d = document.createElement('button'); d.className = 'stein'; d.dataset.i = i; d.innerHTML = '<i></i>'; d.style.zIndex = t.z * 100 + t.x + t.y * 2; b.appendChild(d); return d; });
   passeEin(); male(); b.classList.add('auf'); setTimeout(() => b.classList.remove('auf'), 700);
 }
