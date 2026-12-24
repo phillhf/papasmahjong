@@ -18,6 +18,7 @@ jobs:
       fail-fast: false
       matrix:
         api: [29, 34]
+        lauf: [1, 2] # doppelt, damit seltene Fehler auffallen
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-java@v5
@@ -46,7 +47,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v6
         with:
-          name: emulator-${{ matrix.api }}
+          name: emulator-${{ matrix.api }}-${{ matrix.lauf }}
           path: emulator-out/
           retention-days: 7
           if-no-files-found: ignore

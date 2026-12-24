@@ -34,7 +34,9 @@ def suche(muster, frist=40, wischen=False):
             if re.search(muster, text) and (not wischen or y < 2150): return x, y
         if wischen: adb('shell', 'input', 'swipe', '540', '1700', '540', '900', '400')
         time.sleep(.6)
-    foto('fehlt'); sys.exit(f'FEHLER: „{muster}“ nicht gefunden. Zu sehen: {[t for t, _, _ in zuletzt][:40]}')
+    foto('fehlt'); log = adb('logcat', '-d', '-b', 'all'); open(f'{AUS}/logcat.txt', 'w', encoding='utf-8').write(log)
+    print('\n'.join(z for z in log.splitlines() if re.search(r'am_(kill|proc_died|crash|anr|low_memory|finish_activity)|Force stopping|has died|Fatal signal|render.*(gone|crash)|lowmemorykiller', z, re.I) and (PAKET in z or 'webview' in z.lower() or 'memory' in z))[-5000:])
+    sys.exit(f'FEHLER: „{muster}“ nicht gefunden. Zu sehen: {[t for t, _, _ in zuletzt][:40]}')
 
 def tipp(muster, **k):
     x, y = suche(muster, **k); adb('shell', 'input', 'tap', str(x), str(y)); time.sleep(1.2)
