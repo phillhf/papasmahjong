@@ -73,6 +73,18 @@ const bild = name => `<img class="ort" src="orte/${name}.jpg" alt="" draggable="
 const KOERPER = ['hell', 'wahl', 'rueck', 'blau', 'gold', 'eis', 'rot', 'hell-d', 'rueck-d', 'blau-d', 'gold-d', 'eis-d', 'rot-d'];
 const geladen = KOERPER.map(k => { const i = new Image(); i.src = `steine/${k}.png`; i.decode && i.decode().catch(() => {}); return i; });
 
+/* Farbige Steine aus den Truhen: Der Satz aus steine/<farbe>/ ersetzt die normalen Steinkörper. Ohne Farbe gelten die Bilder aus stil.css. */
+const vorgeladen = {};
+function steinfarbe(f) {
+  let s = document.getElementById('steinfarbe'); if (!s) { s = document.createElement('style'); s.id = 'steinfarbe'; document.head.appendChild(s); }
+  const T = ['hell', 'wahl', 'rueck', 'blau', 'gold', 'hell-d', 'rueck-d', 'blau-d', 'gold-d']; s.textContent = f ? `.farbig{${T.map(k => `--s-${k}:url(steine/${f}/${k}.webp)`).join(';')}}` : '';
+  if (f && !vorgeladen[f]) vorgeladen[f] = T.map(k => { const i = new Image(); i.src = `steine/${f}/${k}.webp`; i.decode && i.decode().catch(() => {}); return i; });
+}
+/* Truhe aus dunklem Lack mit Goldbeschlägen, zu oder offen mit Schein */
+const truhe = offen => { const g = 'url(#tg)', h = 'url(#th)'; return `<svg viewBox="0 0 120 110" aria-hidden="true"><defs><linearGradient id="th" x1="0" y1="0" x2=".3" y2="1"><stop offset="0" stop-color="#b8402c"/><stop offset="1" stop-color="#5a140c"/></linearGradient><linearGradient id="tg" x1="0" y1="0" x2=".4" y2="1"><stop offset="0" stop-color="#fff0b8"/><stop offset=".5" stop-color="#e3b352"/><stop offset="1" stop-color="#8f6420"/></linearGradient><radialGradient id="ts"><stop offset="0" stop-color="#fffbe0"/><stop offset=".4" stop-color="#ffd867" stop-opacity=".8"/><stop offset="1" stop-color="#ffc040" stop-opacity="0"/></radialGradient></defs><ellipse cx="62" cy="99" rx="50" ry="8" fill="#000" opacity=".35"/>`
+  + (offen ? `<path d="M18 48L24 12Q60-2 96 12L102 48z" fill="#3a0d08" stroke="${g}" stroke-width="5" stroke-linejoin="round"/><ellipse cx="60" cy="46" rx="58" ry="40" fill="url(#ts)"/><path d="M18 50h84l-6 9H24z" fill="#ffe9a0"/>` : `<path d="M14 50V38Q14 14 40 12H80Q106 14 106 38V50z" fill="${h}" stroke="${g}" stroke-width="5" stroke-linejoin="round"/><path d="M34 13V50M86 13V50" stroke="${g}" stroke-width="7"/>`)
+  + `<rect x="14" y="51" width="92" height="46" rx="5" fill="${h}" stroke="${g}" stroke-width="5"/><path d="M34 53V96M86 53V96" stroke="${g}" stroke-width="7"/><rect x="48" y="${offen ? 54 : 42}" width="24" height="26" rx="5" fill="${g}" stroke="#6b4614" stroke-width="2"/><circle cx="60" cy="${offen ? 64 : 52}" r="4" fill="#3a1c08"/><path d="M58 ${offen ? 65 : 53}h4l2 10h-8z" fill="#3a1c08"/></svg>`; };
+
 // Kleine Vorschau einer Figur, höhere Lagen sind heller
 const vorschauen = {};
 function vorschau(name) {
@@ -89,5 +101,5 @@ const ZEICHNUNG = {
   blitz: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 1L4 14h6l-1 9 11-14h-7z" fill="currentColor"/></svg>',
   schloss: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.500 11V8a4.500 4.500 0 0 1 9 0v3" fill="none" stroke="#fff" stroke-width="2.600"/><rect x="5" y="10.500" width="14" height="10.500" rx="2" fill="#fff"/><circle cx="12" cy="15.500" r="1.900" fill="#8a2a1d"/></svg>',
 };
-welt.Bilder = { stein, vorschau, bild, ort, geladen, SAETZE, Z: ZEICHNUNG };
+welt.Bilder = { stein, vorschau, bild, ort, steinfarbe, truhe, geladen, SAETZE, Z: ZEICHNUNG };
 })(this);

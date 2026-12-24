@@ -27,9 +27,18 @@ def weg(nr): # Schlangenlinie, kommt unten in der Mitte durch das Tor und geht o
 def punkte(nr):
     p, u = weg(nr); z = u[-1]; an = np.linspace(218, z - 262, 15); return p, u, [int(np.searchsorted(u, a)) for a in an]
 
+PROBE = None # Zum Bestimmen der offenen Wasserfläche: Wasser einmal schwarz und einmal weiß malen
+def truhe(nr): # Freier Platz neben dem Wegende für die Truhe, weit genug weg von Weg und Punkten
+    p, _, i = punkte(nr); pk = p[i]; best = None
+    for y in range(125, 400, 5):
+        for x in range(120, 881, 10):
+            a, b = np.hypot(*(pk - [x, y]).T).min(), np.hypot(*(p - [x, y]).T).min()
+            if a > 172 and b > 100: w = np.hypot(*(p[i[-1]] - [x, y])) + .6 * abs(y - 200); best = min(best or (1e9,), (w, x, y))
+    return best[1:]
+
 class Garten:
     def __init__(s, nr, name, ton):
-        s.rng = np.random.default_rng(zlib.crc32(name.encode())); s.p, s.u, s.i = punkte(nr); s.licht = np.zeros((H, B, 3), np.float32); s.ton = ton; s.belegt = []
+        s.rng = np.random.default_rng(zlib.crc32(name.encode())); s.p, s.u, s.i = punkte(nr); s.licht = np.zeros((H, B, 3), np.float32); s.ton = ton; s.truhe = truhe(nr); s.belegt = [(*s.truhe, 74)]; s.lampen = []
         baum = cKDTree(s.p); d, i = baum.query(np.stack([X.ravel(), Y.ravel()], 1), workers=1); s.wd = d.reshape(H, B).astype(np.float32); s.wu = s.u[i].reshape(H, B).astype(np.float32)
         n = np.stack([X[::1], Y[::1]], 2) - s.p[i].reshape(H, B, 2); r = np.gradient(s.p, axis=0)[i].reshape(H, B, 2); s.wv = np.sign(n[..., 0] * r[..., 1] - n[..., 1] * r[..., 0]).astype(np.float32) * s.wd
         s.b = np.zeros((H, B, 3), np.float32); s.wasser_m = np.zeros((H, B), np.float32); s.n = rausch(s.rng, 5, 7); s.fein = rausch(s.rng, 160, 3)
@@ -56,8 +65,8 @@ class Garten:
         s.b = f(farbe) * (relief(h * 2.0, k) * (.9 + .16 * s.fein) * (.93 + .14 * s.n))[..., None]
     def wasser(s, m, flach, tief):
         """m: Abstandsfeld, positiv im Wasser"""
-        a = weich(-1.5, 1.5, m); t = weich(0, 130, m); n = rausch(s.rng, 14, 4); netz = np.exp(-np.abs(n - .5) * 46) * (1 - t * .55); c = f(flach) + (f(tief) - f(flach)) * np.clip(t + (s.n - .5) * .8, 0, 1)[..., None]
-        c = c * relief(rausch(s.rng, 22, 3) * 16, .5)[..., None] + netz[..., None] * .13; c = c * (1 - .5 * np.exp(-np.clip(m, 0, None) / 9))[..., None]; ufer = np.exp(-np.clip(-m, 0, None) / 9) * (1 - a); s.b = legen(legen(s.b, s.b * .45, ufer), c, a); s.wasser_m = np.maximum(s.wasser_m, a)
+        a = weich(-1.5, 1.5, m); t = weich(0, 130, m); probe = PROBE; n = rausch(s.rng, 14, 4); netz = np.exp(-np.abs(n - .5) * 46) * (1 - t * .55); c = f(flach) + (f(tief) - f(flach)) * np.clip(t + (s.n - .5) * .8, 0, 1)[..., None]
+        c = c * relief(rausch(s.rng, 22, 3) * 16, .5)[..., None] + netz[..., None] * .13; c = c * (1 - .5 * np.exp(-np.clip(m, 0, None) / 9))[..., None]; ufer = np.exp(-np.clip(-m, 0, None) / 9) * (1 - a); s.b = legen(legen(s.b, s.b * .45, ufer), c if probe is None else np.full_like(s.b, probe), a); s.wasser_m = np.maximum(s.wasser_m, a)
     def schatten(s, m, dx, dy, r, k=.5): sh = gaussian_filter(np.roll(m, (int(dy), int(dx)), (0, 1)), r); return 1 - k * sh
     # Weg
     def pfad(s, art, farbe, br=36, kante='#6d6a60'):
@@ -70,6 +79,8 @@ class Garten:
         if art == 'holz':
             L = 17; st = np.random.default_rng(9).random(2000); q = (u // L).astype(int) % 2000; fuge = np.minimum(u % L, L - u % L); mas = np.sin(v * .5 + st[q] * 40 + s.fein * 5) * .05; hb = br * (.97 + .06 * st[q]); m = weich(hb + 1, hb - 1, d); c = f(farbe) * ((.74 + .42 * st[q] + mas) * (.35 + .65 * weich(0, 2.4, fuge)))[..., None]
             s.b = legen(s.b, c, m); hol = weich(5.5, 4, np.abs(d - br + 5)); s.b = legen(s.b, f(farbe) * (.62 + .5 * (v < 0) * weich(4, 0, np.abs(d - br + 6)))[..., None], hol)
+        x, y = s.truhe; w, dx, dy = s.fenster(x, y, 100); r = np.hypot(dx, dy); st = np.random.default_rng(4).random(12); k = ((np.arctan2(dy, dx) + np.pi) / (2 * np.pi) * 12); q = k.astype(int) % 12; fuge = np.minimum(k % 1, 1 - k % 1) * r * .52 # rundes Podest
+        m = weich(63, 61, r); s.b[w] *= s.schatten(m, 8, 10, 6, .6)[..., None]; h = np.where(r > 44, .8 + .3 * st[q], .98) * (.55 + .45 * np.where(r > 44, weich(0, 3, fuge), 1) * weich(0, 3, np.abs(r - 44))) * (1 - .1 * (dx * .62 + dy * .75) / 60); s.b[w] = legen(s.b[w], f('#a8a294') * (h * (.84 + .32 * s.fein[w]))[..., None], m)
     # Dinge
     def fels(s, x, y, r, farbe='#8b8a86', moos=None, schnee=0):
         w, dx, dy = s.fenster(x, y, r * 2.2 + 8); un = s.rng.uniform(.75, 1.1); sd = s.blob(dx, dy / un, r, .17); m = weich(-1, 1, sd); s.b[w] *= s.schatten(m, r * .22, r * .28, r * .12 + 1, .62)[..., None]
@@ -132,6 +143,7 @@ class Garten:
         col = f(farbe) * ((1 - .55 * seite) * (.86 + .2 * np.cos(laengs * 2 * np.pi / 11)) * (.75 + .35 * e / r) * (.92 + .16 * s.fein[w]))[..., None]; grat = weich(4.5, 2.5, np.abs(np.abs(a) - np.abs(b))); col = legen(col, f(farbe) * 1.55, grat * .8); col = legen(col, f(farbe) * .45, weich(5, 2, sd)); s.b[w] = legen(s.b[w], col, m)
         t = np.hypot(dx, dy); s.b[w] = legen(s.b[w], (f('#d9b04c') if gold else f(farbe) * 1.6) * (1.1 - .5 * (dx + dy) / 14)[..., None], weich(9, 7, t))
     def laterne(s, x, y, r=24, an=1.):
+        s.lampen.append([round(x / B * 100, 1), round(y / H * 100, 1)])
         w, dx, dy = s.fenster(x, y, r * 2.4); a = np.arctan2(dy, dx); e = np.hypot(dx, dy) * np.cos((a + np.pi / 6) % (np.pi / 3) - np.pi / 6); m = weich(1, -1, e - r); s.b[w] *= s.schatten(m, r * .4, r * .5, r * .12, .6)[..., None]; k = np.floor((a + np.pi / 6) / (np.pi / 3)) * np.pi / 3
         s.b[w] = legen(s.b[w], f('#a19d92') * ((1 - .42 * (np.cos(k) * .62 + np.sin(k) * .75)) * (.8 + .4 * s.fein[w]) * (.8 + .3 * e / r))[..., None], m); s.b[w] = legen(s.b[w], f('#c9c4b6') * (1 - .03 * (dx + dy))[..., None], weich(r * .3, r * .22, np.hypot(dx, dy)))
         if an: q = np.hypot(X - x, Y - y); s.licht += ((np.exp(-(q / 150) ** 2) * .55 + np.exp(-(q / 60) ** 2) * .6) * an)[..., None] * np.array([1, .66, .3], np.float32)
@@ -171,7 +183,7 @@ def steingarten(g):
 def moosgarten(g):
     g.gras('#3f5f24', '#7c9a3e', .75); teich(g, [(x, y, 78) for x, y in g.frei(82, 0, 2)], '#4a8a80', '#1c4b50'); ufer(g, 34); g.pfad('platten', '#8a8880'); felsen(g, 24, (18, 46), False, moos='#64853a'); baeume(g, KIEFER, 7, (50, 92), 'nadel', wasser=False); baeume(g, GRUEN, 6, (34, 58), wasser=False); g.streu(['#a9c25a', '#dfe6a4'], 260, 2.6, g.wd > 45)
 def koiteich(g):
-    g.gras('#557a30', '#8bab4a'); see(g, '#46b3a4', '#12606c'); ufer(g, 60); g.koi(13); g.pfad('holz', '#a9794a', 38); g.blaetter(26, .22); baeume(g, GRUEN, 8, (52, 92), wasser=False); baeume(g, ROSA, 3, (50, 74), wasser=False)
+    g.gras('#557a30', '#8bab4a'); see(g, '#46b3a4', '#12606c'); ufer(g, 60); g.pfad('holz', '#a9794a', 38); g.blaetter(26, .22); baeume(g, GRUEN, 8, (52, 92), wasser=False); baeume(g, ROSA, 3, (50, 74), wasser=False)
 def bambushain(g):
     g.gras('#3c4f22', '#68762f', .7); g.streu(['#b59a55', '#8f8040', '#c9b46a'], 1500, 4.2); g.pfad('kies', '#cbb98e', 34); felsen(g, 8, (18, 34), moos='#5f7f35')
     for _ in range(3): baeume(g, ('#6fa03a', '#8dbb4c', '#4f8232', '#a9cf62'), 13, (42, 84), 'nadel', 70, luft=-26)
@@ -204,13 +216,18 @@ def mondgarten(g):
     [g.laterne(x, y, 22, .42) for x, y in g.frei(26, 0, 9, None, 60)]; baeume(g, ('#e6e2f2', '#cfcbe6', '#f6f2ff', '#b3aed2'), 5, (52, 82)); felsen(g, 9, (12, 26), farbe='#8c92a4')
 GAERTEN = [(steingarten, '#fff6e6', '#5a5650'), (moosgarten, '#eef4dc', '#4c4f4a'), (koiteich, '#fffbe8', '#54504c'), (bambushain, '#f4f6d8', '#565240'), (kirschgarten, '#fff4ea', '#5c4a50'), (teegarten, '#fff7dc', '#5e5244'), (ahornpfad, '#ffeed2', '#584a44'), (reisterrassen, '#fff8e0', '#6a5a40'), (lotussee, '#e6f2e4', '#44504c'), (laternengarten, '#7f86b4', '#4c4a58'), (schneegarten, '#f0f5ff', '#6c7684'), (mondgarten, '#7d8cc4', '#4a5066')]
 def mache(nr):
-    fn, ton, dach = GAERTEN[nr]; g = Garten(nr, fn.__name__, ton); fn(g); g.mauer(dach); g.fertig(fn.__name__); return fn.__name__
+    global PROBE; fn, ton, dach = GAERTEN[nr]; name = fn.__name__; bild = []
+    for PROBE in ([0., 1., None] if name in ('koiteich', 'lotussee') else [None]): g = Garten(nr, name, ton); fn(g); g.mauer(dach); bild.append(g.b)
+    if len(bild) > 1: # Maske: wo Wasser offen liegt. Dort schwimmen im Spiel die Kois, unter Steg und Blättern hindurch
+        a = weich(.2, .5, (bild[1] - bild[0]).mean(2)); im = Image.fromarray((a * 255).astype(np.uint8)).resize((B // 2, H // 2), Image.BOX); w = Image.new('RGBA', im.size, (255, 255, 255, 0)); w.putalpha(im); w.save(f'app/src/main/assets/karte/{name}-wasser.webp', quality=60, alpha_quality=70)
+    g.fertig(name); return name, g.lampen
 if __name__ == '__main__':
     namen = [x[0].__name__ for x in GAERTEN]; w = [namen.index(n) for n in sys.argv[1:]] or range(12)
+    LAMPEN = {}
     with ProcessPoolExecutor(min(6, os.cpu_count() or 2)) as ex:
-        for n in ex.map(mache, w): print('gemalt:', n, os.path.getsize(f'app/src/main/assets/karte/{n}.jpg') // 1024, 'KB', flush=True)
+        for n, lampen in ex.map(mache, w): LAMPEN[n] = lampen; print('gemalt:', n, os.path.getsize(f'app/src/main/assets/karte/{n}.jpg') // 1024, 'KB', flush=True)
     if not sys.argv[1:]:
         o = []
         for nr in range(12): # Weg als Linienzug: Anfang, 15 Punkte, Ende, dazwischen je 8 Schritte
             p, u, i = punkte(nr); st = [int(np.argmin(np.abs(p[:, 1] - H))), *i, int(np.argmin(np.abs(p[:, 1])))]; l = [p[int(j)] for a, b in zip(st, st[1:]) for j in np.linspace(a, b, 8, endpoint=False)] + [p[-1]]; o.append([[round(float(x) / B * 100, 1), round(float(y) / H * 100, 1)] for x, y in l])
-        open('app/src/main/assets/karte.js', 'w', encoding='utf-8', newline='\n').write('/* Berechnet mit werkzeuge/landschaft/gaerten.py: Weg je Garten in Prozent, Punkt n (0 bis 14) liegt an Stelle (n + 1) * 8 */\nconst KARTE = ' + json.dumps(o, separators=(',', ':')) + ';\n')
+        open('app/src/main/assets/karte.js', 'w', encoding='utf-8', newline='\n').write('/* Berechnet mit werkzeuge/landschaft/gaerten.py: Weg je Garten in Prozent, Punkt n (0 bis 14) liegt an Stelle (n + 1) * 8 */\nconst KARTE = ' + json.dumps(o, separators=(',', ':')) + ';\n/* Platz der Truhe und der Laternen je Garten, ebenfalls in Prozent */\nconst TRUHEN = ' + json.dumps([[round(x / B * 100, 1), round(y / H * 100, 1)] for x, y in map(truhe, range(12))]) + ', LAMPEN = ' + json.dumps([LAMPEN[n] for n in namen], separators=(',', ':')) + ';\n')

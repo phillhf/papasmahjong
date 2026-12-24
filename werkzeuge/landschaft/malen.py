@@ -137,6 +137,12 @@ def pfahl(b, rng, F, licht):
     for x, y, h in ((330, 1180, 210), (372, 1200, 180), (905, 1190, 230)):
         b = legen(b, (f('#d8cbb4') * F['umgebung'])[None, None] * np.where((((Y - y + X * .3) // 26) % 2)[..., None] > 0, 1., .22), maske(lambda d: d.rounded_rectangle([x, y - h, x + 13, y], 5, fill=255), 1))
     return b
+def feuerwerk(b, rng, F, licht):
+    m = np.zeros((H, B, 3), np.float32)
+    for x, y, r, c in ((300, 330, 210, '#ffcf6a'), (830, 250, 240, '#ff7a6a'), (600, 560, 150, '#8fc4ff'), (1010, 560, 130, '#b8f08a'), (120, 600, 110, '#f0a0e0')):
+        n = 46; z = maske(lambda d: [d.line([(x + np.cos(w) * r * q, y + np.sin(w) * r * q + r * .16 * q * q) for q in np.linspace(.16, l, 14)], fill=int(rng.uniform(120, 255)), width=3) for w, l in zip(np.linspace(0, 6.283, n) + rng.normal(0, .05, n), rng.uniform(.7, 1.05, n))], 1); k = maske(lambda d: [d.ellipse([x + np.cos(w) * r * l - 4, y + np.sin(w) * r * l + r * .16 * l * l - 4, x + np.cos(w) * r * l + 4, y + np.sin(w) * r * l + r * .16 * l * l + 4], fill=255) for w, l in zip(rng.uniform(0, 6.283, n), rng.uniform(.4, 1.08, n))], 1.2)
+        g = z * .75 + k; m += (g + blur(g, 10) * 1.6 + blur(g, 40) * 1.4)[..., None] * f(c)
+    y0 = 1040; spiegel = np.zeros_like(m); q = np.clip(y0 - (Y[y0:] - y0) * 1.75, 0, H - 1).astype(int); qx = np.clip(X[y0:] + (rausch(rng, 5, 120, 4)[y0:] - .5) * 130, 0, B - 1).astype(int); spiegel[y0:] = m[q, qx] * .42; return b + m * 1.1 * (Y < y0)[..., None] + spiegel
 sichel = (np.abs(np.linspace(-1, 1, B)))
 gipfel = lambda c, w: 1.5 * np.clip(1 - np.abs(np.arange(B) - c) / w, 0, 1) ** 1.15 - .8
 K = lambda y0, hoch, fa, d, **k: dict(y0=y0, hoch=hoch, f=fa, d=d, **k)
@@ -164,6 +170,11 @@ ORTE = {
  'z-laternen': dict(bild='laterne', farben=dict(oben='#0f1838', mitte='#3c3c70', unten='#c87c74', sonne='#ffb880', dunst='#7c6488', umgebung='#8c84a8', wasser='#182448'), horizont=1040, sonne=(860, 980, 30), sterne=.9, wolken=.1, ketten=[K(1050, 260, '#3c3c64', .45, z=4), K(1090, 170, '#262c48', .2, z=4, wald=30)], fuss=1130, wasser=1136, tag=.25, lampen=1.5, nebel=.4, vorn=[funken, zweig('#e08cb0', blueten=1, seite=-1)]),
  'z-schnee': dict(bild='kyoto', farben=dict(oben='#4c6890', mitte='#a8bcd4', unten='#f8dcd4', sonne='#ffe4d4', dunst='#ccd6e4', umgebung='#c4ccdc', wasser='#5c80a0'), horizont=1040, sonne=(860, 760, 40), wolken=.08, ketten=[K(1050, 520, '#7c90b4', .45, schnee=1.1, z=4, form=gipfel(560, 560)), K(1080, 150, '#5c7088', .3, schnee=.8, z=4, wald=24)], fuss=1090, wasser=1092, tag=.6, nebel=.45, lampen=.3, fern=0, vorn=[zweig('#eef4fb', blueten=1, seite=1, dicht=1.2), treiben('#ffffff', 130, 4)]),
  'z-mond': dict(bild='steine', farben=dict(oben='#050b24', mitte='#1c2c5c', unten='#6c7cac', sonne='#e4ecff', dunst='#6c7cac', umgebung='#8c98c4', wasser='#101c40'), horizont=1040, sonne=(600, 380, 74), sterne=1.2, band=1, wolken=.05, ketten=[K(1046, 260, '#34406c', .5, z=3), K(1070, 130, '#202c50', .25, z=4, wald=14)], fuss=1104, wasser=1110, tag=.35, nebel=.4, vorn=[]),
+ # Jahreszeiten für die Tagesaufgaben (Frühling = kyoto, Herbst = z-ahorn, Winter = z-schnee)
+ 'j-weihnacht': dict(bild='christbaum', farben=dict(oben='#0a1636', mitte='#2c4478', unten='#b48aa0', sonne='#ffe0c0', dunst='#8c9cc4', umgebung='#a0acd0', wasser='#24406c'), horizont=1040, sonne=(930, 300, 34), sterne=1.1, wolken=.03, ketten=[K(1050, 380, '#5c709c', .42, schnee=1.1, z=4), K(1100, 190, '#30465c', .2, schnee=.9, z=4, wald=34)], fuss=1130, wasser=1134, tag=.42, lampen=1.2, nebel=.2, fern=.02, vorn=[zweig('#eef4fb', blueten=1, seite=-1), treiben('#ffffff', 170, 4.2)]),
+ 'j-neujahr': dict(bild='rhein', farben=dict(oben='#060b22', mitte='#1a2450', unten='#54487c', sonne='#c8d0ff', dunst='#4c4c7c', umgebung='#7c84b4', wasser='#101a3c'), horizont=1000, sonne=(1100, 120, 16), sterne=.7, wolken=.02, ketten=[K(960, 200, '#2c3460', .4, z=3), K(1010, 170, '#222c48', .15, z=3, wald=14)], fuss=1040, wasser=1040, tag=.3, lampen=1.2, nebel=.25, vorn=[feuerwerk]),
+ 'j-ostern': dict(bild='osterstrauch', farben=dict(oben='#3f86c0', mitte='#a4d0dc', unten='#fff0c4', sonne='#fff0b4', dunst='#d4e4c0', umgebung='#d8dcc4', wasser='#4c8c84'), horizont=1040, sonne=(860, 560, 44), wolken=.2, ketten=[K(1040, 300, '#84a8a4', .55, z=3), K(1090, 190, '#7cac4c', .3, z=2, wald=8), K(1130, 110, '#88b83c', .1, z=2, wald=8)], fuss=1128, wasser=1130, tag=.72, nebel=.2, fern=.02, vorn=[zweig('#f6d4de', blueten=1, seite=1), treiben('#fff2b0', 60, 5)]),
+ 'j-sommer': dict(bild='segler', farben=dict(oben='#1c5c9c', mitte='#6cb4d4', unten='#ffe2a4', sonne='#ffdc90', dunst='#c4d8c8', umgebung='#d4d0bc', wasser='#145c84'), horizont=1040, sonne=(820, 740, 56), wolken=.18, ketten=[K(1050, 330, '#6c94a8', .55, z=3), K(1080, 150, '#4c7c50', .3, z=3, wald=14)], fuss=1130, wasser=1120, tag=.68, nebel=.2, fern=.02, vorn=[zweig('#6ca03c', seite=-1)]),
 }
 if __name__ == '__main__':
     orte = sys.argv[2:] or list(ORTE)

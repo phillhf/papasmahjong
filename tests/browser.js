@@ -2,7 +2,7 @@
 const { spawn } = require('child_process'), fs = require('fs'), os = require('os'), path = require('path'), assert = require('assert');
 const exe = ['C:/Program Files/Google/Chrome/Application/chrome.exe', 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'].find(fs.existsSync);
 const profil = fs.mkdtempSync(path.join(os.tmpdir(), 'steinreise-'));
-const p = spawn(exe, ['--headless=new', '--do-not-de-elevate', '--remote-debugging-port=0', '--user-data-dir=' + profil, '--no-first-run', '--window-size=412,900', 'about:blank']);
+const p = spawn(exe, ['--headless=new', '--do-not-de-elevate', '--remote-debugging-port=0', '--user-data-dir=' + profil, '--no-first-run', '--allow-file-access-from-files', '--disable-features=CalculateNativeWinOcclusion', '--disable-backgrounding-occluded-windows', '--disable-renderer-backgrounding', '--window-size=412,900', 'about:blank']);
 let zu = async () => {};
 const T = ms => new Promise(r => setTimeout(r, ms));
 module.exports = async arbeit => { try {
@@ -20,6 +20,8 @@ module.exports = async arbeit => { try {
   await cdp('Runtime.enable'); await cdp('Page.enable');
   await cdp('Emulation.setDeviceMetricsOverride', { width: +process.env.B || 412, height: +process.env.H || 870, deviceScaleFactor: 2, mobile: true });
   await cdp('Emulation.setTouchEmulationEnabled', { enabled: true });
+  // Der Rechner kann Bewegungen abgeschaltet haben, das Spiel soll hier trotzdem wie auf einem normalen Handy laufen
+  await cdp('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: process.env.RUHIG ? 'reduce' : 'no-preference' }] });
   const datei = 'file:///' + path.resolve(__dirname, '../app/src/main/assets/index.html').replace(/\\/g, '/');
   // Eigene Frist, damit nie ein unsichtbarer Browser übrig bleibt
   await Promise.race([arbeit({ cdp, js, finger, datei, T, fehler }), T(+process.env.FRIST || 200000).then(() => { throw new Error('Zeit abgelaufen'); })]);

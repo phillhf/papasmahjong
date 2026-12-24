@@ -37,6 +37,16 @@ const FIGUREN = {
     'Vier Berge': '7x8|##...##/###.###/##...##/......./##...##/###.###/##...##|#...#/#...#/...../#...#/#...#', 'Schatztruhe': '6x8|6x6|4x4|4x2|2x1',
     'Labyrinth': '#######/#.#.#.#/#######/#.###.#/#.###.#/#######/#.#.#.#/#######|#######/......./.#####./..###../..###../.#####./......./#######|3x4|1x4',
   },
+  // Zur Jahreszeit: kommen in den Tagesaufgaben und in der Auswahl vor, nicht auf der Reise
+  zeit: {
+    'Stern': '...#.../..###../#######/.#####./.#####./##...##|#/#####/###/###|1x3', 'Kerze': '#/#/###/###/###/###/#####|#/#/###/###/###/#|1x4|1x3', 'Geschenk': '##.##/.###./#######/#######/#######/#######|###/#####/#####/#####|3x3|1x2',
+    'Glocke': '...#.../..###../..###../.#####./.#####./#######/#######/...#...|###/###/#####/#####|3x3|1x2', 'Kleeblatt': '##.##/#####/.###./#####/##.##/..#../..#..|#.#/###/#.#|1x1', 'Hufeisen': '.#####./#######/##...##/##...##/##...##/##...##/###.###|.###./#####/#...#/#...#/#...#/#...#|3x1',
+    'Osterei': '..#../.###./#####/#####/#####/.###.|#/###/###/###|2x2|1x1', 'Hase': '.#...#./.##.##./.##.##./.#####./#######/#######/.#####./..###..|#...#/#...#/.###./#####/#####/.###.|3x2|1x1', 'Osternest': '.#####./#######/#######/#######/#######/.#####.|#####/#.#.#/#.#.#/#####|1x2',
+    'Eiswaffel': '.###./#####/#####/.###./.###./..#../..#..|###/###/###/#/#|1x2', 'Sonne': '#..#..#/.#####./.#####./#######/.#####./.#####./#..#..#|.###./#####/#####/#####/.###.|3x3|1x1',
+    'Pilz': '.###./#####/#####/.###./.###./.###.|###/###/###/#/#|2x1', 'Ahornblatt': '...#.../.#.#.#./#######/.#####./#######/..###../...#...|..#../#####/.###./#####/..#..|3x3|1x1', 'Kürbis': '...#.../.#####./#######/#######/#######/.#####.|#/###/#####/#####/.###.|3x2|1x1',
+    'Schneeflocke': '#.#.#/.###./#####/.###./#.#.#|3x3|2x2|1x1', 'Schneemann': '..###../..###../.#####./.#####./#######/#######/.#####.|###/###/#####/#####/#####|#/#/3x3',
+    'Tulpe': '#.#.#/#####/#####/.###./..#../.###./..#..|###/###/#|1x2',
+  },
 };
 function lage(text) {
   const m = /^(\d+)x(\d+)$/.exec(text), reihen = m ? Array(+m[2]).fill('#'.repeat(+m[1])) : text.split('/');
@@ -45,7 +55,7 @@ function lage(text) {
 const ueber = (a, b) => Math.abs(a.x - b.x) < 2 && Math.abs(a.y - b.y) < 2;
 /* Baut eine Figur aus Steinen mit halben Schritten: ein Stein ist 2 breit und 2 hoch. Die Zahl der Steine ist durch „teiler“ teilbar. */
 function figur(name, teiler) {
-  const text = FIGUREN.klein[name] || FIGUREN.mittel[name] || FIGUREN.gross[name], lagen = text.split('|').map(lage), s = [];
+  const text = FIGUREN.klein[name] || FIGUREN.mittel[name] || FIGUREN.gross[name] || FIGUREN.zeit[name], lagen = text.split('|').map(lage), s = [];
   const B = Math.max(...lagen.map(l => l.b)), H = Math.max(...lagen.map(l => l.h));
   lagen.forEach((l, z) => l.reihen.forEach((r, j) => [...r].forEach((c, i) => {
     if (c !== '#') return;
@@ -249,9 +259,9 @@ function etappe(nr) {
 }
 /* Drei Aufgaben je Tag: 0 leicht, 1 mittel, 2 knifflig, immer drei verschiedene Spielarten.
    Die mittlere ist die alte Tagesaufgabe, damit schon geschaffte Tage stimmen: Jeder Wochentag hat seine eigene (Sonntag = 0). */
-function tag(j, m, t, teil = 1) {
+function grundtag(j, m, t, teil) {
   if (teil !== 1) {
-    const nr = Math.round(Date.UTC(j, m, t) / 864e5), r = zufall(nr * 7349 + teil), mitte = tag(j, m, t), leicht = teil ? tag(j, m, t, 0) : null, andere = [mitte, leicht].filter(Boolean);
+    const nr = Math.round(Date.UTC(j, m, t) / 864e5), r = zufall(nr * 7349 + teil), mitte = grundtag(j, m, t, 1), leicht = teil ? grundtag(j, m, t, 0) : null, andere = [mitte, leicht].filter(Boolean);
     const l = (teil ? ['blitz', 'nebel', 'serie', 'schloss', 'blitz', 'drilling', 'verdeckt', 'zehn'] : ['klassik', 'serie', 'verdeckt', 'klassik', 'souvenir', 'blitz']);
     let q = nr; while (andere.some(a => a.art === l[q % l.length])) q++;
     const art = l[q % l.length], topf = teil ? ['drilling', 'zehn'].includes(art) ? 'mittel' : 'gross' : art === 'souvenir' ? 'mittel' : 'klein';
@@ -263,8 +273,25 @@ function tag(j, m, t, teil = 1) {
   const l = Object.keys(FIGUREN[topf]), f = art === 'merken' ? waehle(topf, r, art) : l[nr % l.length];
   return { art, figur: f, sorten: sorten(figur(f, zuZweit(art)).length, art), start: nr * 31 + 7 };
 }
+/* Ostersonntag nach der gregorianischen Osterformel */
+function ostern(j) { const a = j % 19, b = Math.floor(j / 100), c = j % 100, d = (19 * a + b - Math.floor(b / 4) - Math.floor((b - Math.floor((b + 8) / 25) + 1) / 3) + 15) % 30, e = (32 + 2 * (b % 4) + 2 * Math.floor(c / 4) - d - c % 4) % 7, f = Math.floor((a + 11 * d + 22 * e) / 451), n = d + e - 7 * f + 114; return Date.UTC(j, Math.floor(n / 31) - 1, n % 31 + 1) / 864e5; }
+/* Welche Zeit im Jahr ist es? An Festtagen haben alle Aufgaben eine passende Figur, sonst nur am Wochenende, damit es abwechslungsreich bleibt. */
+const ZEITEN = {
+  weihnacht: { bild: 'j-weihnacht', klein: ['Stern', 'Kerze'], gross: ['Tanne', 'Geschenk', 'Glocke'] }, neujahr: { bild: 'j-neujahr', klein: ['Kleeblatt', 'Stern'], gross: ['Hufeisen', 'Glocke'] }, ostern: { bild: 'j-ostern', klein: ['Osterei', 'Blüte'], gross: ['Hase', 'Osternest'] },
+  winter: { bild: 'z-schnee', klein: ['Schneeflocke', 'Stern'], gross: ['Schneemann', 'Haus', 'Tanne'] }, fruehling: { bild: 'kyoto', klein: ['Tulpe', 'Blüte'], gross: ['Schmetterling', 'Herz', 'Seerose'] }, sommer: { bild: 'j-sommer', klein: ['Eiswaffel', 'Welle'], gross: ['Sonne', 'Segelboot', 'Fisch'] }, herbst: { bild: 'z-ahorn', klein: ['Pilz', 'Laterne'], gross: ['Ahornblatt', 'Kürbis', 'Drachen'] },
+};
+function jahreszeit(j, m, t) {
+  const md = (m + 1) * 100 + t, nr = Math.round(Date.UTC(j, m, t) / 864e5), o = nr - ostern(j), z = (art, name, fest) => ({ art, name, fest: !!fest, ...ZEITEN[art] });
+  if (md >= 1224 && md <= 1226) return z('weihnacht', 'Weihnachten', 1); if (md === 1231) return z('neujahr', 'Silvester', 1); if (md === 101) return z('neujahr', 'Neujahr', 1);
+  if (o >= -2 && o <= 1) return z('ostern', 'Ostern', 1); if (o >= -14 && o <= 7) return z('ostern', 'Osterzeit'); if (md >= 1201 && md < 1224) return z('weihnacht', 'Advent');
+  return md >= 1201 || m < 2 ? z('winter', 'Winter') : m < 5 ? z('fruehling', 'Frühling') : m < 8 ? z('sommer', 'Sommer') : z('herbst', 'Herbst');
+}
+function tag(j, m, t, teil = 1) {
+  const p = grundtag(j, m, t, teil), z = jahreszeit(j, m, t), nr = Math.round(Date.UTC(j, m, t) / 864e5); if (p.art === 'merken' || !z.fest && (nr + 3) % 7 < 5) return p;
+  const l = teil ? z.gross : z.klein, f = l[(nr + teil) % l.length]; return { ...p, figur: f, sorten: sorten(figur(f, zuZweit(p.art)).length, p.art, false, teil) };
+}
 function freiesSpiel(groesse, art, start, stufe = 1, wunsch) { const r = zufall(start), topf = art === 'merken' ? 'klein' : groesse, f = wunsch || waehle(topf, r, art); return { art, figur: f, sorten: sorten(figur(f, zuZweit(art)).length, art, false, stufe), start, stufe }; }
 
-const R = { FIGUREN, ARTEN, STATIONEN, ETAPPEN, NEU, figur, neu, frei, freie, sperre, nimm, zurueck, passt, moeglich, tipp, mische, gewonnen, geschafft, gold, erloschen, serie, farbe, verschlossen, zuZweit, etappe, tag, freiesSpiel, zufall, misch };
+const R = { FIGUREN, ARTEN, STATIONEN, ETAPPEN, NEU, figur, neu, frei, freie, sperre, nimm, zurueck, passt, moeglich, tipp, mische, gewonnen, geschafft, gold, erloschen, serie, farbe, verschlossen, zuZweit, etappe, tag, jahreszeit, ostern, freiesSpiel, zufall, misch };
 if (typeof module !== 'undefined') module.exports = R; else welt.R = R;
 })(this);

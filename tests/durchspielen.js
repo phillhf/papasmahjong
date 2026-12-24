@@ -1,6 +1,6 @@
 // Spielt mit echten Fingertipps: erster Start, jede Spielart bis zum Sieg, Neuladen, Zurück-Taste.
 // node tests/durchspielen.js startet alle Teile in je einem Browser (höchstens vier gleichzeitig), mit Namen nur einen Teil.
-const assert = require('assert'), TEILE = ['anfang', 'tag', 'groessen', 'verdeckt,souvenir', 'merken,schloss', 'nebel,drilling', 'zehn,serie', 'blitz,neues'], teil = process.argv[2];
+const assert = require('assert'), TEILE = ['anfang', 'tag', 'groessen', 'verdeckt,souvenir', 'merken,schloss', 'nebel,drilling', 'zehn,serie', 'blitz,neues', 'truhe', 'leben', 'sicherung'], teil = process.argv[2];
 if (!teil) {
   const { spawn } = require('child_process'), offen = TEILE.slice(); let schlecht = 0;
   const eins = () => { const n = offen.shift(); if (!n) return; const t0 = Date.now(); return new Promise(r => { const p = spawn(process.execPath, [__filename, n], { env: { FRIST: 80000, ...process.env } }); let aus = ''; p.stdout.on('data', d => aus += d); p.stderr.on('data', d => aus += d); p.on('close', c => { if (c) schlecht = 1; console.log(`${c ? 'FEHLER' : 'gut'} ${n} (${Math.round((Date.now() - t0) / 1000)} s)\n${aus.trim()}`); r(eins()); }); }); };
@@ -52,7 +52,41 @@ require('./browser.js')(async ({ cdp, js, finger, datei, T, fehler }) => {
     // Ein erloschener Blitz beendet nichts, Zurück zündet ihn wieder an
     await js(`S.gesehen.blitz=1;spiel={wo:'frei',nr:1,st:R.neu({figur:'Turm',art:'blitz',sorten:8,start:3,stufe:2})};zeige('spiel');const st=spiel.st;let m;while(!R.erloschen(st)&&(m=R.moeglich(st)).length){m.sort((p,q)=>p.filter(k=>st.s[k].blitz).length-q.filter(k=>st.s[k].blitz).length);raeume(m[0])}`); await T(100); assert.ok(await js('return R.erloschen(spiel.st)>0'), 'Blitz erlischt nicht'); assert.match(await js(`return e('hinweis').textContent`), /erloschen/); assert.ok(await js(`return !!document.querySelector('.stein em.aus')`)); await T(600); if (await js(`return e('fenster').hidden`)) await tipp('[data-tu=undo]'); else await tipp('[data-tu=undozu]'); assert.equal(await js('return R.erloschen(spiel.st)'), 0);
   }
-  for (const art of teil.split(',').filter(a => !['anfang', 'tag', 'groessen', 'neues'].includes(a))) {
+  if (teil === 'truhe') {
+    // Letzte Etappe des ersten Gartens gewinnen, Truhe öffnen, Steine nehmen, weitergehen
+    await js(`S.weiter=14;S.gesehen={klassik:1,lehre:1,verdeckt:1,souvenir:1};S.zahl=Stand.nachtragen(S);zeige('reise')`); await T(500); assert.equal(await js(`return document.querySelectorAll('.truhe.zu').length`), 12);
+    await tipp('[data-tu="truhe:0"]', 200); assert.match(await js(`return e('hinweis').textContent`), /15 Etappen im Steingarten/); assert.equal(await js(`return e('fenster').hidden`), true);
+    const vor = await js('return S.zahl'); await tipp('.punkt.dran', 700); await zuEnde(); assert.match(await js(`return e('fenster').textContent`), /Steingarten geschafft/); assert.equal(await js('return S.zahl.spiele'), vor.spiele + 1); assert.ok(await js('return S.zahl.paare') > vor.paare + 20);
+    await tipp('[data-tu="truhe:0"]', 400); assert.match(await js(`return e('fenster').textContent`), /Kieselgrau/); await tipp('#fenster .haupt', 4300); assert.deepEqual(await js(`return [ansicht,S.muster,S.truhen,document.querySelectorAll('.truhe.leer').length,document.querySelector('.punkt.dran').textContent]`), ['reise', 'kiesel', { 0: 1 }, 1, '16']);
+    // Die Farbe ist auf dem Brett wirklich da, bei Blitz und Serien nicht
+    const grund = () => js(`return getComputedStyle(document.querySelector('.stein:not(.dunkel):not(.weg)'),'::before').backgroundImage`); await js(`spiel={wo:'frei',nr:1,st:R.neu({figur:'Turm',art:'klassik',sorten:8,start:3})};zeige('spiel')`); await T(200); assert.match(await grund(), /kiesel\/hell\.webp/); await js(`spiel={wo:'frei',nr:1,st:R.neu({figur:'Turm',art:'blitz',sorten:8,start:3})};zeige('spiel')`); await T(200); assert.match(await grund(), /steine\/(hell|eis)\.png/);
+    // Nicht geöffnete Truhe von früher: auf der Karte antippen, später in den Einstellungen wechseln
+    await js(`S.weiter=33;zeige('reise')`); await T(300); assert.equal(await js(`return document.querySelectorAll('.truhe.voll').length`), 1); await tipp('[data-tu="truhe:1"]', 400); await tipp('#fenster [data-tu="zu"]', 200); assert.deepEqual(await js(`return [S.muster,!!S.truhen[1],e('fenster').hidden,document.querySelectorAll('.truhe.voll').length]`), ['kiesel', true, true, 0]);
+    await js(`zeige('optionen')`); await tipp('[data-tu="muster:moos"]', 200); assert.equal(await js('return S.muster'), 'moos'); await tipp('[data-tu="truhewo:5"]', 100); assert.match(await js(`return e('hinweis').textContent`), /Teegarten/); await tipp('[data-tu="muster:"]', 100); assert.equal(await js('return S.muster'), '');
+    // Ganz am Ende führt die letzte Truhe zurück zur Karte
+    await js(`S.weiter=179;S.lauf={};starte('reise',179);spiel.st.s.forEach(t=>t.weg=1);sieg()`); assert.match(await js(`return e('fenster').textContent`), /am Ziel/); await tipp('[data-tu="truhe:11"]', 300); await tipp('#fenster [data-tu="reise"]', 400); assert.deepEqual(await js('return [ansicht,S.weiter,!!S.truhen[11]]'), ['reise', 180, true]);
+  }
+  if (teil === 'leben') {
+    // Bewegung: läuft auf der Karte, malt etwas, hört danach auf und lässt sich abschalten
+    for (const [c, was] of [[2, 'Kois'], [4, 'Blüten'], [9, 'Laternen'], [10, 'Schnee']]) { await js(`S.weiter=${c * 15 + 7};zeige('reise')`); await T(1500); assert.ok(await js(`const l=document.querySelector('.leben[data-garten="${c}"]');if(l.width<100)return 0;const d=l.getContext('2d').getImageData(0,0,l.width,l.height).data;let n=0;for(let i=3;i<d.length;i+=4)if(d[i]>20)n++;return n`) > 300, was + ' fehlen'); }
+    assert.ok(await js(`return [...document.querySelectorAll('.leben')].filter(l=>l.width>1).length`) <= 3, 'Zu viele Gärten in Bewegung'); await js(`zeige('start')`); await T(200); const b = await js('return Leben.bilder'); await T(400); assert.equal(await js('return Leben.bilder'), b, 'Bewegung läuft im Hintergrund weiter'); await js(`TU.schalter('leben');zeige('reise')`); await T(400); assert.equal(await js('return Leben.bilder'), b); 
+    // Klang wechselt mit dem Garten, Schalter macht ihn still
+    assert.equal(await js('return Klang.name'), 'garten10'); await js(`document.querySelector('.karte').scrollTop=0`); await T(500); assert.equal(await js('return Klang.name'), 'garten11'); await js(`zeige('start')`); assert.equal(await js('return Klang.name'), ''); await js(`TU.schalter('klang');zeige('reise')`); assert.equal(await js('return Klang.name'), '');
+  }
+  if (teil === 'sicherung') {
+    await js(`S.weiter=47;for(let i=0;i<20;i++)S.gold[i]=1;S.truhen={0:1,2:1};S.tage={'2026-12-20':2,'2026-12-21':1};S.muster='koralle';S.favoriten=['Herz'];S.zahl=Stand.nachtragen(S);starte('reise',47);raeume(R.tipp(spiel.st));sichern()`); if (!await js(`return e('fenster').hidden`)) await tipp('#fenster .haupt', 200);
+    // Android-Brücke nachstellen: Speichern ruft den Text ab, Zurückholen liefert ihn wieder
+    await js(`window.App={speichern:n=>{window.datei=[n,sicherungsText()];gesichert(true)},holen:()=>window.geholt(window.datei[1])};zeige('start')`); await tipp('[data-tu=optionen]', 200); await tipp('[data-tu=sichern]', 200); assert.match(await js('return datei[0]'), /^Papas-Mahjong-\d{4}-\d\d-\d\d\.json$/); assert.match(await js(`return e('hinweis').textContent`), /gespeichert/);
+    await js(`localStorage.clear()`); const text = await js('return datei[1]'); await laden(); assert.equal(await js('return S.weiter'), 0); await js(`window.App={holen:()=>window.geholt(${JSON.stringify(text)})}`); await tipp('[data-tu=optionen]', 200); await tipp('[data-tu=holen]', 300); assert.match(await js(`return e('fenster').textContent`), /Etappe 48, 2 Tage.*Etappe 1, 0 Tage/); await tipp('#fenster [data-tu=zu]', 100); assert.equal(await js('return S.weiter'), 0, 'Abbrechen ändert etwas');
+    await tipp('[data-tu=holen]', 300); await tipp('#fenster .haupt', 300); assert.deepEqual(await js(`return [ansicht,S.weiter,S.muster,Object.keys(S.truhen).length,S.lauf.reise.st.zuege.length,S.favoriten[0]]`), ['start', 47, 'koralle', 2, 1, 'Herz']); await laden(); assert.equal(await js('return S.weiter'), 47); await tipp('[data-tu=reise]', 400); await tipp('.punkt.dran', 600); assert.equal(await js('return spiel.st.zuege.length'), 1);
+    // Falsche Datei
+    await js(`zeige('optionen');geholt('Urlaubsbild')`); assert.match(await js(`return e('fenster').textContent`), /passt nicht/); await tipp('#fenster .haupt', 100); assert.equal(await js('return S.weiter'), 47);
+    // Rückblick und Zurück-Taste
+    await js(`zeige('start')`); await tipp('[data-tu=rueckblick]', 200); assert.match(await js(`return document.querySelector('.werte').textContent`), /47Etappen der Reise.*20Etappen mit Gold.*2Tage mit Tagesaufgabe.*2Tage am Stück.*2Truhen/); await js('return zurueckTaste()'); assert.equal(await js('return ansicht'), 'start');
+    // Festtag: Bild und Figuren
+    await js(`tagDatum='2026-12-25';zeige('tag')`); assert.match(await js(`return document.querySelector('.zeitbild').innerHTML`), /j-weihnacht.*Weihnachten/); await js(`S.gesehen={klassik:1,verdeckt:1,souvenir:1,merken:1,schloss:1,nebel:1,drilling:1,zehn:1,blitz:1,serie:1,lehre:1}`); await tipp('[data-tu="teil:0"]', 500); assert.match(await js(`return document.querySelector('.spiel .ort').src+spiel.st.figur+Klang.name`), /j-weihnacht.jpg(Stern|Kerze)weihnacht/);
+  }
+  for (const art of teil.split(',').filter(a => !['anfang', 'tag', 'groessen', 'neues', 'truhe', 'leben', 'sicherung'].includes(a))) {
     await js(`S.frei={groesse:'klein',art:'${art}'};zeige('frei')`); await tipp('[data-tu=freilos]', 700); if (!await js(`return e('fenster').hidden`)) await tipp('#fenster .haupt', 200);
     await zuEnde(); assert.match(await js(`return e('fenster').textContent`), /Geschafft/, art); await tipp('#fenster [data-tu=start]', 200); console.log(art, 'gewonnen'); }
   // Jeder freie Stein muss in jeder Etappe auf verschiedenen Geräten gut zu treffen sein
