@@ -3,6 +3,12 @@
 Ruhiges Mahjong-Solitaire für Android: große Steine, eine Reise mit 12 Orten und 180 Etappen, jeden Tag drei Aufgaben und zehn Spielarten. Im freien Spiel sind Figur und Schwierigkeit wählbar.
 Keine Werbung, keine Käufe, kein Internet, keine Berechtigungen, kein Zeitdruck. Jedes Brett ist lösbar, Zurück, Tipp und Mischen sind unbegrenzt.
 
+## Installieren
+
+APK aus dem [neuesten Release](https://github.com/phillhf/papasmahjong/releases/latest) auf das Android-Gerät laden und öffnen (ab Android 8). Neue Versionen einfach darüber installieren, der Spielstand bleibt erhalten.
+
+## Aufbau
+
 | Datei (app/src/main/assets) | Inhalt |
 |---|---|
 | regeln.js | Spielregeln, Figuren, Etappen, Tagesaufgaben |
