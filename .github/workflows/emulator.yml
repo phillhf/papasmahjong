@@ -37,7 +37,7 @@ jobs:
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: ${{ matrix.api }}
-          target: google_apis
+          target: default # ohne Google-Dienste: Deren Neustart nach einem Update beendet sonst auch die App
           arch: x86_64
           profile: pixel_6
           disable-animations: true
