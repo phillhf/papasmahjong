@@ -30,7 +30,7 @@ footer { padding: 10px 16px 14px; width: 100%; max-width: 680px; margin: 0 auto;
 .start { position: relative; height: 100%; display: flex; flex-direction: column; justify-content: space-between; }
 .start .ort { position: absolute; top: 0; right: 0; bottom: 0; left: 0; }
 .start::after { content: ""; position: absolute; top: 55%; right: 0; bottom: 0; left: 0; background: linear-gradient(#0b151c00, #0b151ccc); pointer-events: none; }
-.titel { position: relative; padding: 38px 16px 0; text-align: center; } .titel h1 { font: 600 min(52px, 11.5vw)/1.1 var(--titel); color: #fff8e6; text-shadow: 0 2px 4px #000a, 0 0 34px #000a; }
+.titel { position: relative; padding: 38px 16px 0; text-align: center; } .titel h1 { font: 600 46px/1.1 var(--titel); font-size: min(52px, 11.5vw); color: #fff8e6; text-shadow: 0 2px 4px #000a, 0 0 34px #000a; }
 .wahl { position: relative; z-index: 1; padding: 16px; display: grid; gap: 10px; width: 100%; max-width: 560px; margin: 0 auto; }
 
 .bild { height: 230px; border-radius: 8px; overflow: hidden; } .bild .ort { object-position: 50% 58%; }

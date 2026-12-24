@@ -72,8 +72,9 @@ const Leben = { an: true, laeuft: false, bilder: 0 }; let sicht = null;
 Leben.start = (karte, gaerten, lampen) => {
   if (sicht) sicht.disconnect(); sicht = null; const alle = [...karte.querySelectorAll('.leben')]; if (!Leben.an || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const szenen = new Map(), da = new Set(); sicht = new IntersectionObserver(l => l.forEach(x => { if (x.isIntersecting) da.add(x.target); else { da.delete(x.target); x.target.width = x.target.height = 1; } }), { root: karte }); alle.forEach(x => sicht.observe(x));
-  const meine = sicht; let vor = 0; const takt = zeit => { if (meine !== sicht || !karte.isConnected) { Leben.laeuft = sicht !== meine && Leben.laeuft; if (sicht === meine) { sicht.disconnect(); sicht = null; Leben.laeuft = false; } return; }
-    requestAnimationFrame(takt); if (zeit - vor < 31) return; const dt = Math.min(.1, (zeit - vor) / 1000); vor = zeit; for (const l of da) { const c = +l.dataset.garten; if (!szenen.has(l)) szenen.set(l, szene(l, gaerten[c].leben, lampen[c])); szenen.get(l).male(zeit / 1000, dt); } Leben.bilder++; };
+  const meine = sicht; let vor = 0, kosten = 0; // kosten = Zeit je Bild. Schwache Geräte malen seltener, damit das Blättern und Tippen flüssig bleibt
+  const takt = zeit => { if (meine !== sicht || !karte.isConnected) { Leben.laeuft = sicht !== meine && Leben.laeuft; if (sicht === meine) { sicht.disconnect(); sicht = null; Leben.laeuft = false; } return; }
+    requestAnimationFrame(takt); if (zeit - vor < Math.max(31, Math.min(250, kosten * 5))) return; const los = performance.now(); const dt = Math.min(.1, (zeit - vor) / 1000); vor = zeit; for (const l of da) { const c = +l.dataset.garten; if (!szenen.has(l)) szenen.set(l, szene(l, gaerten[c].leben, lampen[c])); szenen.get(l).male(zeit / 1000, dt); } kosten = kosten * .8 + (performance.now() - los) * .2; Leben.bilder++; };
   Leben.laeuft = true; requestAnimationFrame(takt);
 };
 Leben.szene = szene; welt.Leben = Leben;

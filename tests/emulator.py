@@ -63,10 +63,11 @@ for lauf, (etappe, beenden) in enumerate([(20, False), (47, True)]):
 adb('shell', 'settings', 'put', 'global', 'always_finish_activities', '0')
 
 # Karte zeigen, in den Hintergrund und zurück, Neustart behält den Stand
-adb('shell', 'am', 'force-stop', PAKET); start(); suche('Etappe 48\\b'); tipp('Etappe 48\\b'); time.sleep(3); foto('7-karte')
+adb('shell', 'am', 'force-stop', PAKET); start(); suche('Etappe 48\\b'); tipp('Etappe 48\\b'); suche('Etappe 48 von 180', frist=60); time.sleep(8); foto('7-karte')
 adb('shell', 'input', 'keyevent', 'HOME'); time.sleep(2); adb('shell', 'am', 'start', '-n', f'{PAKET}/.MainActivity'); time.sleep(2); foto('8-wieder-da')
 assert adb('shell', 'pidof', PAKET).strip(), 'App läuft nicht mehr'
 log = adb('logcat', '-d'); open(f'{AUS}/logcat.txt', 'w', encoding='utf-8').write(log)
-schlimm = [z for z in log.splitlines() if 'FATAL EXCEPTION' in z or (f'ANR in {PAKET}' in z) or ('chromium' in z and 'Uncaught' in z)]
+# Nur Abstürze der App selbst zählen, das Prüfwerkzeug uiautomator stürzt beim Beenden gelegentlich ab
+schlimm = [z for z in log.splitlines() if re.search(r'AndroidRuntime: Process: ' + re.escape(PAKET), z) or (f'ANR in {PAKET}' in z) or ('chromium' in z and 'Uncaught' in z)]
 assert not schlimm, schlimm
 print('Emulator in Ordnung')
