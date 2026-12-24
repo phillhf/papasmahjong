@@ -3,7 +3,8 @@
 Alles, was die Play Console verlangt, liegt in diesem Ordner. Stand 24.12.2026: App in der Play Console
 angelegt (App-ID 4972313276976653780). Store-Eintrag, Kategorie, Kontakt und App-Inhalte sind eingetragen, der geschlossene
 Test (Deutschland, Liste „Klar TV Tester“) und der Release-Entwurf 0.5.1 sind angelegt. Symbol und Vorstellungsgrafik sind als
-KI-erstellt gekennzeichnet. **Es fehlen:** Altersfreigabe (IARC), das AAB im Release-Entwurf und das Einreichen.
+KI-erstellt gekennzeichnet. Altersfreigabe erteilt (USK ab 0).
+**Es fehlen:** das AAB im Release-Entwurf und das Einreichen.
 
 Google verlangt bei einem privaten Entwicklerkonto vor der Veröffentlichung einen geschlossenen Test mit mindestens
 12 Testern über 14 Tage am Stück.
